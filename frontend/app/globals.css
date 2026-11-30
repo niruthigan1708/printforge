@@ -2069,3 +2069,121 @@ html.theme-collapse::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .theme-icon { animation: none; }
 }
+
+/* ==========================================================================
+   Interaction animations
+   ========================================================================== */
+
+/* ---------- Product card 3D tilt (components/ProductCard.tsx) ----------
+   The card leans towards the pointer: the script sets --tilt-x/--tilt-y (degrees) and
+   --glare-x/--glare-y (where the pointer is). Without them everything stays at rest. */
+.product-card {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition:
+    transform 0.2s ease-out,
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal);
+}
+.product-card:hover {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-6px);
+}
+/* A soft highlight that follows the pointer across the card. */
+.product-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.22), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover::before { opacity: 1; }
+}
+:root[data-theme="dark"] .product-card::before { background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.08), transparent 55%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .product-card::before { background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.08), transparent 55%); }
+}
+
+/* ---------- Hero shape: floats, turns, and the cube spins in 3D ---------- */
+.hero-3d-visual { animation: heroFloat 5s ease-in-out infinite; }
+.floating-model {
+  /* The blob keeps morphing its outline, and now turns continuously (one turn every 30s). */
+  animation:
+    blobMorph 12s ease-in-out infinite alternate,
+    blobSpin 30s linear infinite;
+}
+/* The cube turns the opposite way to stay upright while spinning around its vertical axis. */
+.floating-model > svg { animation: cubeTurn 30s linear infinite; }
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+@keyframes blobMorph {
+  0% { border-radius: 32% 68% 46% 54% / 48% 38% 62% 52%; }
+  50% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  100% { border-radius: 40% 60% 70% 30% / 40% 60% 30% 70%; }
+}
+@keyframes blobSpin { to { transform: rotate(360deg); } }
+@keyframes cubeTurn { to { transform: rotate(-360deg) rotateY(1440deg); } }
+
+/* ---------- Order tracker fills in step by step (components/OrderTracker.tsx) ----------
+   Each step has --i (0, 1, 2…). Dot i lights up at i × 0.35s, and the line to the next step fills
+   just after it, so progress travels along the tracker. The grey line underneath stays put. */
+.tracker-step.done:not(:last-child)::after { background: var(--border-medium); }
+.tracker-step.done:not(.active):not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  width: 100%;
+  height: 3px;
+  background: var(--accent-primary);
+  z-index: 1;
+  transform-origin: left center;
+  animation: trackerFill 0.3s ease-in-out both;
+  animation-delay: calc(var(--i, 0) * 0.35s + 0.15s);
+}
+.tracker-dot { position: relative; z-index: 2; }
+.tracker-step.done .tracker-dot {
+  animation: trackerDot 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.35s);
+}
+.tracker-step.active .tracker-dot {
+  animation:
+    trackerDot 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    pulseNode 2s infinite;
+  animation-delay: calc(var(--i, 0) * 0.35s), calc(var(--i, 0) * 0.35s + 0.4s);
+}
+.tracker-step.done .tracker-label {
+  animation: trackerLabel 0.4s ease both;
+  animation-delay: calc(var(--i, 0) * 0.35s);
+}
+
+@keyframes trackerFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes trackerDot {
+  from {
+    background: var(--bg-surface);
+    border-color: var(--border-medium);
+    color: var(--text-muted);
+    box-shadow: none;
+    transform: scale(0.7);
+  }
+}
+@keyframes trackerLabel { from { color: var(--text-muted); } }
+
+@media (max-width: 600px) {
+  /* The vertical tracker fills downwards instead. */
+  .tracker-step.done:not(.active):not(:last-child)::before {
+    top: 32px;
+    left: 14.5px;
+    width: 3px;
+    height: 14px;
+    transform-origin: center top;
+    animation-name: trackerFillDown;
+  }
+}
+@keyframes trackerFillDown { from { transform: scaleY(0); } to { transform: scaleY(1); } }

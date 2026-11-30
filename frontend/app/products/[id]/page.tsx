@@ -10,6 +10,7 @@ import { useCart } from '../../../lib/cart-context'
 import { api, ApiError, productImageUrl } from '../../../lib/api'
 import { money, type Product } from '../../../lib/types'
 import { placeholderImage } from '../../../lib/placeholder'
+import { flyToCart } from '../../../lib/fly-to-cart'
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>()
@@ -36,6 +37,7 @@ export default function ProductDetailPage() {
   function addToCart() {
     if (!product) return
     addItem(product, quantity)
+    flyToCart(document.querySelector<HTMLImageElement>('.detail-media img'))
     setNotice(`${quantity} × ${product.name} added to cart`)
     setTimeout(() => setNotice(''), 2400)
   }
@@ -97,7 +99,7 @@ export default function ProductDetailPage() {
             className="detail-media"
             data-reveal
             style={{
-              background: '#FFFFFF',
+              background: 'var(--bg-image)',
               border: '1px solid var(--border-subtle)',
               borderRadius: 'var(--radius-xl)',
               overflow: 'hidden',

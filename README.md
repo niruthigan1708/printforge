@@ -14,6 +14,7 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Browse, search, filter, and sort the product catalogue
 - Product detail pages with related products
 - Cart with quantity controls, persisted locally
+- Motion: pages fade in on navigation, added products fly into the cart icon, product cards tilt towards the mouse, the hero shape floats and turns, and the order tracker fills step by step (all off with reduced motion)
 - Light and dark themes: follows the device setting, with a header toggle that is remembered (applied before the first paint, so pages never flash the wrong theme); switching to dark spreads a soft glow out of the moon button, and switching back gathers the dark back into the sun
 - Checkout with cash-on-delivery / demo payment, server-side stock validation
 - Order history with a visual status tracker (Placed → Confirmed → Printing → Ready → Shipped → Delivered), the tracking number, and a timeline of every change

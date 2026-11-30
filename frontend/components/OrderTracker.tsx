@@ -1,5 +1,6 @@
 import { ORDER_STEPS, type OrderStatus } from '../lib/types'
 import { Check, XCircle, Clock, CheckCircle2, Cog, Package, Truck, Home } from 'lucide-react'
+import type { CSSProperties } from 'react'
 
 const STEP_ICONS: Record<OrderStatus, typeof Clock> = {
   PENDING: Clock,
@@ -59,6 +60,8 @@ export function OrderTracker({ status }: { status: OrderStatus }) {
             <li
               key={step}
               className={`tracker-step ${isDone ? 'done' : ''} ${isCurrent ? 'active done' : ''}`}
+              // Position in the sequence: the CSS fills the line and lights each dot in turn.
+              style={{ '--i': index } as CSSProperties}
             >
               <span className="tracker-dot">
                 {isDone ? (
