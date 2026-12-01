@@ -1,10 +1,19 @@
-# The whole PrintForge stack: PostgreSQL, the API and the storefront.
+# The whole PrintForge stack: PostgreSQL, the API, the storefront and a test mail inbox.
 #
 #   cp .env.example .env      # then set DB_PASSWORD and a long random JWT_SECRET
-#   docker compose up --build # http://localhost:3000 (API on http://localhost:8080)
+#   docker compose up --build # storefront http://localhost:3000, API http://localhost:8080,
+#                             # emails http://localhost:8025 (Mailpit)
 #
 # Settings come from .env (see README "Environment Variables"). Data survives restarts in the
 # named volumes below; `docker compose down -v` deletes it.
+#
+# Every email the API sends (order updates, password resets) goes to the bundled Mailpit inbox
+# and nowhere else. For a real deployment set the MAIL_* settings to a real SMTP server.
+#
+# Ports can be moved, e.g. to run next to a local dev setup:
+#   WEB_PORT=13000 API_PORT=18080 MAILPIT_PORT=18025 \
+#   NEXT_PUBLIC_API_URL=http://localhost:18080/api FRONTEND_URL=http://localhost:13000 \
+#   CORS_ALLOWED_ORIGINS=http://localhost:13000 docker compose up --build
 
 name: printforge
 
@@ -23,11 +32,18 @@ services:
       timeout: 5s
       retries: 20
 
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+
   api:
     build: ./backend
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       DB_HOST: db
       DB_PORT: 5432
@@ -40,15 +56,32 @@ services:
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
-      MAIL_HOST: ${MAIL_HOST:-}
-      MAIL_PORT: ${MAIL_PORT:-587}
+      # The bundled Mailpit inbox by default; point these at a real SMTP server to send for real.
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
       MAIL_FROM: ${MAIL_FROM:-PrintForge <no-reply@printforge.local>}
+      # Shop settings (defaults match the API's own).
+      DELIVERY_FEE: ${DELIVERY_FEE:-350}
+      FREE_DELIVERY_THRESHOLD: ${FREE_DELIVERY_THRESHOLD:-5000}
+      SHOP_TIME_ZONE: ${SHOP_TIME_ZONE:-Asia/Colombo}
+      MAX_FAILED_LOGINS_PER_ACCOUNT: ${MAX_FAILED_LOGINS_PER_ACCOUNT:-5}
+      MAX_FAILED_LOGINS_PER_IP: ${MAX_FAILED_LOGINS_PER_IP:-20}
+      MAX_REGISTRATIONS_PER_IP: ${MAX_REGISTRATIONS_PER_IP:-10}
     volumes:
       - uploads:/app/uploads
     ports:
-      - "8080:8080"
+      - "${API_PORT:-8080}:8080"
+    # Ready once it answers; the storefront waits for this, so its first page never meets a dead API.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/api/shop/settings || exit 1"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 30
 
   web:
     build:
@@ -57,9 +90,10 @@ services:
         # Compiled into the browser bundle: the address the *browser* uses to reach the API.
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
 
 volumes:
   db-data:

@@ -100,7 +100,7 @@ Relationships: one customer → many orders and many custom print requests; one 
 
 **Reviews and feedback:** once an order has arrived (confirmed, or counted as received), the customer can rate the order once and review each product in it, one review per product, editable later. The shop shows reviewers by first name and last initial. Hidden reviews are kept but left out of the shop and the product's rating.
 
-**Order emails** are sent only after the change is saved. Without SMTP (`MAIL_HOST` unset) they are written to the API log instead.
+**Order emails** are sent only after the change is saved. Without SMTP (`MAIL_HOST` unset) they are written to the API log instead; with Docker Compose they land in the bundled Mailpit inbox.
 
 **Custom print status:** `SUBMITTED → UNDER_REVIEW → QUOTED → ACCEPTED → IN_PRODUCTION → COMPLETED`, or `REJECTED` / `CANCELLED`. `QUOTED` is reached only by sending a quote (which can be revised until the customer answers); `ACCEPTED` / `REJECTED` are set only by the customer; admins drive the remaining steps and can cancel until completion. `REJECTED`, `COMPLETED` and `CANCELLED` are final.
 
@@ -184,10 +184,11 @@ Needs only Docker. From the repository root:
 ```bash
 cp .env.example .env      # set DB_PASSWORD and a long random JWT_SECRET (e.g. openssl rand -base64 48);
                           # SEED_DEMO_DATA=true gives you the demo accounts and products
-docker compose up --build # storefront: http://localhost:3000, API: http://localhost:8080
+docker compose up --build # storefront: http://localhost:3000, API: http://localhost:8080,
+                          # emails: http://localhost:8025
 ```
 
-This runs PostgreSQL, the API and the storefront (`docker-compose.yml`); the database and uploaded files persist in named volumes (`docker compose down -v` removes them). The API image runs as an unprivileged user. `NEXT_PUBLIC_API_URL` is compiled into the storefront at build time, so rebuild the `web` image after changing it. For a real deployment put both behind HTTPS on the same site (e.g. `shop.example.com` and `api.example.com`), set `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` and the `MAIL_*` settings, and leave `SEED_DEMO_DATA` unset.
+This runs PostgreSQL, the API, the storefront and a [Mailpit](https://mailpit.axllent.org/) test inbox (`docker-compose.yml`); the database and uploaded files persist in named volumes (`docker compose down -v` removes them). Every email the API sends (order updates, password resets) lands in the inbox at http://localhost:8025 and goes nowhere else. The storefront starts once the API answers, so the first page never meets an API that is still starting. The API image runs as an unprivileged user. If ports 3000, 8080 or 8025 are taken, move them with `WEB_PORT`, `API_PORT` and `MAILPIT_PORT` (and set `NEXT_PUBLIC_API_URL`, `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS` to match; the top of `docker-compose.yml` has an example). The shop settings (`DELIVERY_FEE`, `FREE_DELIVERY_THRESHOLD`, `SHOP_TIME_ZONE`, the login and sign-up limits) are passed through from `.env` too. `NEXT_PUBLIC_API_URL` is compiled into the storefront at build time, so rebuild the `web` image after changing it. For a real deployment put both behind HTTPS on the same site (e.g. `shop.example.com` and `api.example.com`), set `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` and the `MAIL_*` settings (a real SMTP server instead of Mailpit), and leave `SEED_DEMO_DATA` unset.
 
 ### Without Docker
 
@@ -243,7 +244,7 @@ See [`.env.example`](.env.example). The backend loads `backend/.env` automatical
 | `SHOP_TIME_ZONE` | backend | Where one day ends on the dashboard sales chart (default `Asia/Colombo`) |
 | `FORWARD_HEADERS_STRATEGY`, `TRUSTED_PROXIES` | backend | Behind a reverse proxy the client IP comes from `X-Forwarded-For` (default `native`), honoured only from trusted proxy addresses (default: private and loopback ranges, as a CIDR list). Set `TRUSTED_PROXIES` if your load balancer has a public address, or `FORWARD_HEADERS_STRATEGY=none` if nothing sits in front of the app |
 | `FRONTEND_URL` | backend | Public address of the frontend, used for links in emails (default `http://localhost:3000`) |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | backend | SMTP for password reset emails (port `587` with STARTTLS by default; `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` to adjust). If `MAIL_HOST` is empty, as in local development, reset links are written to the backend log instead — always configure SMTP in a real deployment |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | backend | SMTP for password reset and order emails (port `587` with STARTTLS by default; `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` to adjust). If `MAIL_HOST` is empty, as in local development, emails are written to the backend log instead. Docker Compose points them at its bundled Mailpit inbox (http://localhost:8025) — always configure real SMTP in a real deployment |
 | `CORS_ALLOWED_ORIGINS` | backend | Comma-separated origins the browser may call the API from (default `http://localhost:3000`); set to your deployed frontend URL |
 | `NEXT_PUBLIC_API_URL` | frontend | Base URL the browser calls (default `http://localhost:8080/api`) |
 
