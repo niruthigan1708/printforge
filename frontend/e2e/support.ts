@@ -36,22 +36,48 @@ export function acceptDialogs(page: Page) {
 }
 
 /**
- * The password reset link most recently sent to {@code email}. In CI the API sends real email to
- * a Mailpit server (MAILPIT_URL); locally, without SMTP, it writes the link to its log
- * (BACKEND_LOG points at that file).
+ * Where a local Mailpit inbox usually listens; tried when MAILPIT_URL is not set. Both spellings,
+ * because Node may resolve localhost to IPv6 first while Mailpit may listen on IPv4 only.
+ */
+const DEFAULT_MAILPIT_URLS = ['http://127.0.0.1:8025', 'http://localhost:8025']
+
+/** Mailpit's address: MAILPIT_URL, else a Mailpit answering on the default port, else none. */
+async function findMailpit(): Promise<string | null> {
+  if (process.env.MAILPIT_URL) return process.env.MAILPIT_URL.replace(/\/$/, '')
+  for (const url of DEFAULT_MAILPIT_URLS) {
+    try {
+      const res = await fetch(`${url}/api/v1/info`, { signal: AbortSignal.timeout(1500) })
+      if (res.ok) return url
+    } catch {
+      // not answering here; try the next address
+    }
+  }
+  return null
+}
+
+/**
+ * The password reset link most recently sent to {@code email}. Looks wherever the API may have put
+ * it: a Mailpit inbox (MAILPIT_URL, or found on localhost:8025 without any setting) when the API
+ * sends email, and the API's log (BACKEND_LOG points at that file) when SMTP is not configured.
+ * Test emails are unique per run, so an older message can never be mistaken for this one.
  */
 export async function latestResetLink(email: string): Promise<string> {
+  const mailpit = await findMailpit()
+  const log = process.env.BACKEND_LOG
+  if (!mailpit && !log) {
+    throw new Error('Cannot read password reset links: start Mailpit on localhost:8025, or set MAILPIT_URL or BACKEND_LOG')
+  }
   const deadline = Date.now() + 20_000
   while (Date.now() < deadline) {
-    const link = process.env.MAILPIT_URL ? await fromMailpit(email) : fromBackendLog(email)
+    const link = (mailpit ? await fromMailpit(mailpit, email) : null) ?? (log ? fromBackendLog(log, email) : null)
     if (link) return link
     await new Promise(resolve => setTimeout(resolve, 500))
   }
-  throw new Error(`No password reset link arrived for ${email} (set MAILPIT_URL or BACKEND_LOG)`)
+  const looked = [mailpit && `Mailpit at ${mailpit}`, log && `the log ${log}`].filter(Boolean).join(' and ')
+  throw new Error(`No password reset link for ${email} arrived (looked in ${looked})`)
 }
 
-async function fromMailpit(email: string): Promise<string | null> {
-  const base = process.env.MAILPIT_URL!.replace(/\/$/, '')
+async function fromMailpit(base: string, email: string): Promise<string | null> {
   const search = await (await fetch(`${base}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json()
   const newest = search.messages?.[0]
   if (!newest) return null
@@ -59,9 +85,8 @@ async function fromMailpit(email: string): Promise<string | null> {
   return (message.Text as string).match(/https?:\/\/\S+\/reset-password\?token=\S+/)?.[0] ?? null
 }
 
-function fromBackendLog(email: string): string | null {
-  if (!process.env.BACKEND_LOG) throw new Error('Set MAILPIT_URL or BACKEND_LOG to read password reset links')
-  const log = readFileSync(process.env.BACKEND_LOG, 'utf8')
+function fromBackendLog(path: string, email: string): string | null {
+  const log = readFileSync(path, 'utf8')
   const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const matches = Array.from(log.matchAll(new RegExp(`reset link for ${escaped} is logged instead of emailed: (\\S+)`, 'g')))
   return matches.length ? matches[matches.length - 1][1] : null
