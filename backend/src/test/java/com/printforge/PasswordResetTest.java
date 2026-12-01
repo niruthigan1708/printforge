@@ -3,8 +3,8 @@ package com.printforge;
 import tools.jackson.databind.ObjectMapper;
 import com.printforge.entity.PasswordResetToken;
 import com.printforge.entity.Role;
-import com.printforge.entity.User;
 import com.printforge.repository.PasswordResetTokenRepository;
+import com.printforge.service.PasswordResetEmail;
 import com.printforge.service.PasswordResetMailer;
 import com.printforge.support.TestTokens;
 import org.junit.jupiter.api.Test;
@@ -16,6 +16,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
@@ -49,11 +50,16 @@ class PasswordResetTest {
       .contentType("application/json").content(json.writeValueAsString(Map.of("email", email, "password", password))));
   }
 
-  /** The token from the most recent link emailed to this address. */
+  /**
+   * The token from the most recent link emailed to this address. Emails go out in the background
+   * after the request commits, so this waits (briefly) for the send.
+   */
   private String emailedToken(String email) {
-    ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
-    verify(mailer, atLeastOnce()).send(argThat((User u) -> u.getEmail().equals(email)), link.capture(), anyInt());
-    String url = link.getValue();
+    ArgumentCaptor<PasswordResetEmail> sent = ArgumentCaptor.forClass(PasswordResetEmail.class);
+    verify(mailer, timeout(5000).atLeastOnce()).send(argThat((PasswordResetEmail e) -> e.email().equals(email)));
+    verify(mailer, atLeastOnce()).send(sent.capture());
+    List<PasswordResetEmail> toThisAddress = sent.getAllValues().stream().filter(e -> e.email().equals(email)).toList();
+    String url = toThisAddress.get(toThisAddress.size() - 1).link();
     assertTrue(url.startsWith("http://localhost:3000/reset-password?token="), url);
     return url.substring(url.indexOf("token=") + 6);
   }
@@ -108,7 +114,9 @@ class PasswordResetTest {
       .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
 
     assertEquals(known, unknown, "the response must not reveal whether the account exists");
-    verify(mailer, never()).send(argThat((User u) -> u.getEmail().equals("nobody-here@example.com")), anyString(), anyInt());
+    // The known address is emailed (in the background); the unknown one never is.
+    emailedToken("reset-known@example.com");
+    verify(mailer, after(500).never()).send(argThat((PasswordResetEmail e) -> e.email().equals("nobody-here@example.com")));
   }
 
   @Test void tokensAreStoredOnlyAsHashes() throws Exception {

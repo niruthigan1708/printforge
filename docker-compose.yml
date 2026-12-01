@@ -64,6 +64,7 @@ services:
       MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
       MAIL_FROM: ${MAIL_FROM:-PrintForge <no-reply@printforge.local>}
+      MAIL_TIMEOUT_MS: ${MAIL_TIMEOUT_MS:-10000}
       # Shop settings (defaults match the API's own).
       DELIVERY_FEE: ${DELIVERY_FEE:-350}
       FREE_DELIVERY_THRESHOLD: ${FREE_DELIVERY_THRESHOLD:-5000}

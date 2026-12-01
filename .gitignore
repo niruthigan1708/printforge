@@ -10,3 +10,6 @@ target/
 # Playwright end-to-end output
 test-results/
 playwright-report/
+
+# Written by `next dev` on every start (notes for AI coding agents); not part of the project.
+frontend/AGENTS.md

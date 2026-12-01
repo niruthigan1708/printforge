@@ -100,7 +100,7 @@ Relationships: one customer → many orders and many custom print requests; one 
 
 **Reviews and feedback:** once an order has arrived (confirmed, or counted as received), the customer can rate the order once and review each product in it, one review per product, editable later. The shop shows reviewers by first name and last initial. Hidden reviews are kept but left out of the shop and the product's rating.
 
-**Order emails** are sent only after the change is saved. Without SMTP (`MAIL_HOST` unset) they are written to the API log instead; with Docker Compose they land in the bundled Mailpit inbox.
+**Order emails** are sent only after the change is saved, and in the background: placing an order or changing its status never waits for the mail server, so a slow one cannot make a saved order look failed. Without SMTP (`MAIL_HOST` unset) they are written to the API log instead; with Docker Compose they land in the bundled Mailpit inbox.
 
 **Custom print status:** `SUBMITTED → UNDER_REVIEW → QUOTED → ACCEPTED → IN_PRODUCTION → COMPLETED`, or `REJECTED` / `CANCELLED`. `QUOTED` is reached only by sending a quote (which can be revised until the customer answers); `ACCEPTED` / `REJECTED` are set only by the customer; admins drive the remaining steps and can cancel until completion. `REJECTED`, `COMPLETED` and `CANCELLED` are final.
 
@@ -244,7 +244,7 @@ See [`.env.example`](.env.example). The backend loads `backend/.env` automatical
 | `SHOP_TIME_ZONE` | backend | Where one day ends on the dashboard sales chart (default `Asia/Colombo`) |
 | `FORWARD_HEADERS_STRATEGY`, `TRUSTED_PROXIES` | backend | Behind a reverse proxy the client IP comes from `X-Forwarded-For` (default `native`), honoured only from trusted proxy addresses (default: private and loopback ranges, as a CIDR list). Set `TRUSTED_PROXIES` if your load balancer has a public address, or `FORWARD_HEADERS_STRATEGY=none` if nothing sits in front of the app |
 | `FRONTEND_URL` | backend | Public address of the frontend, used for links in emails (default `http://localhost:3000`) |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | backend | SMTP for password reset and order emails (port `587` with STARTTLS by default; `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` to adjust). If `MAIL_HOST` is empty, as in local development, emails are written to the backend log instead. Docker Compose points them at its bundled Mailpit inbox (http://localhost:8025) — always configure real SMTP in a real deployment |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | backend | SMTP for password reset and order emails, sent in the background (port `587` with STARTTLS by default; `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` to adjust; `MAIL_TIMEOUT_MS`, default `10000`, is how long to wait for an unresponsive mail server). If `MAIL_HOST` is empty, as in local development, emails are written to the backend log instead. Docker Compose points them at its bundled Mailpit inbox (http://localhost:8025) — always configure real SMTP in a real deployment |
 | `CORS_ALLOWED_ORIGINS` | backend | Comma-separated origins the browser may call the API from (default `http://localhost:3000`); set to your deployed frontend URL |
 | `NEXT_PUBLIC_API_URL` | frontend | Base URL the browser calls (default `http://localhost:8080/api`) |
 

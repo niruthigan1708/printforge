@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** The wording of the order emails. */
 class OrderMailerTest {
-  private final OrderMailer mailer = new OrderMailer(null, "PrintForge <no-reply@test>", "", "https://shop.example/");
+  private final OrderMailer mailer = new OrderMailer(null, "PrintForge <no-reply@test>", "", "https://shop.example/", null);
 
   private static OrderNotification notification(OrderNotification.Kind kind, String detail) {
     return new OrderNotification(kind, 7L, "PF-1007", "Jane", "jane@example.com", detail);

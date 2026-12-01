@@ -6,6 +6,7 @@ import com.printforge.repository.PasswordResetTokenRepository;
 import com.printforge.repository.UserRepository;
 import com.printforge.security.SlidingWindowLimiter;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,17 +44,17 @@ public class PasswordResetService {
   private final UserRepository users;
   private final PasswordResetTokenRepository tokens;
   private final PasswordEncoder encoder;
-  private final PasswordResetMailer mailer;
+  private final ApplicationEventPublisher events;
   private final String frontendUrl;
   private final SecureRandom random = new SecureRandom();
   private final SlidingWindowLimiter requestLimiter = new SlidingWindowLimiter(REQUEST_WINDOW);
 
-  public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens, PasswordEncoder encoder, PasswordResetMailer mailer,
+  public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens, PasswordEncoder encoder, ApplicationEventPublisher events,
                               @Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
     this.users = users;
     this.tokens = tokens;
     this.encoder = encoder;
-    this.mailer = mailer;
+    this.events = events;
     this.frontendUrl = frontendUrl.replaceAll("/+$", "");
   }
 
@@ -80,7 +81,9 @@ public class PasswordResetService {
     record.setExpiresAt(now.plus(VALIDITY));
     tokens.save(record);
 
-    mailer.send(user, frontendUrl + "/reset-password?token=" + token, (int) VALIDITY.toMinutes());
+    // Emailed in the background after commit (PasswordResetMailer), so this request answers as fast
+    // as one for an unknown address and never waits on the mail server.
+    events.publishEvent(new PasswordResetEmail(user.getEmail(), user.getName(), frontendUrl + "/reset-password?token=" + token, (int) VALIDITY.toMinutes()));
   }
 
   /** Sets a new password from a valid reset link, then signs the user out everywhere. */

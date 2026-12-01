@@ -36,8 +36,8 @@ server:
       # ranges; set TRUSTED_PROXIES if your load balancer uses public addresses.
       internal-proxies: ${TRUSTED_PROXIES:10.0.0.0/8, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, fc00::/7, 172.16.0.0/12, ::1/128, 127.0.0.0/8, fe80::/10}
 spring.mail:
-  # SMTP for password reset emails. Leave MAIL_HOST empty (local development) and reset links are
-  # written to the log instead.
+  # SMTP for password reset and order emails. Leave MAIL_HOST empty (local development) and they
+  # are written to the log instead.
   host: ${MAIL_HOST:}
   port: ${MAIL_PORT:587}
   username: ${MAIL_USERNAME:}
@@ -45,6 +45,11 @@ spring.mail:
   properties:
     mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
     mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+    # Without these, JavaMail waits forever for a mail server that has stopped answering.
+    # Emails are sent in the background (MailQueue), so this bounds how long one can hold a mail thread.
+    mail.smtp.connectiontimeout: ${MAIL_TIMEOUT_MS:10000}
+    mail.smtp.timeout: ${MAIL_TIMEOUT_MS:10000}
+    mail.smtp.writetimeout: ${MAIL_TIMEOUT_MS:10000}
 spring.servlet.multipart:
   max-file-size: 20MB
   max-request-size: 22MB

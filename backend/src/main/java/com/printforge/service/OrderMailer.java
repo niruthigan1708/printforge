@@ -18,6 +18,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * <p>Listens for {@link OrderNotification}s only after the change has been committed, so a
  * customer is never told about a change that was then rolled back, and a mail failure never undoes
  * the change. Without SMTP (MAIL_HOST unset, as in local development) the email is logged instead.
+ *
+ * <p>The email itself goes out in the background ({@link MailQueue}), so placing an order or
+ * changing its status answers as soon as the change is saved. Waiting for the mail server here
+ * used to make a slow or hung server look like a failed checkout, which customers then retried
+ * (placing the order twice).
  */
 @Component
 public class OrderMailer {
@@ -26,19 +31,28 @@ public class OrderMailer {
   private final String from;
   private final String frontendUrl;
   private final boolean smtpConfigured;
+  private final MailQueue queue;
 
   public OrderMailer(ObjectProvider<JavaMailSender> mailSender,
                      @Value("${app.mail.from:PrintForge <no-reply@printforge.local>}") String from,
                      @Value("${spring.mail.host:}") String smtpHost,
-                     @Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
+                     @Value("${app.frontend-url:http://localhost:3000}") String frontendUrl,
+                     MailQueue queue) {
     this.mailSender = mailSender;
+    this.queue = queue;
     this.from = from;
     this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     // As in PasswordResetMailer: the property always exists, so decide by its value.
     this.smtpConfigured = smtpHost != null && !smtpHost.isBlank();
   }
 
+  /** After the change is committed, hand the email to the background queue. */
   @TransactionalEventListener
+  public void onOrderChanged(OrderNotification notification) {
+    queue.submit("the " + notification.kind() + " email for order " + notification.orderNumber(), () -> send(notification));
+  }
+
+  /** Sends (or, without SMTP, logs) one order email. Runs on a mail thread. */
   public void send(OrderNotification notification) {
     String subject = subject(notification);
     String body = body(notification);
