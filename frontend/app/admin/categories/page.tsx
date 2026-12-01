@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { Check, Edit, Plus, Trash2, X } from 'lucide-react'
 import { api, ApiError } from '../../../lib/api'
 import type { Category } from '../../../lib/types'
+import { TableSkeleton } from '../../../components/Skeleton'
 
 type Draft = { name: string; description: string }
 const EMPTY: Draft = { name: '', description: '' }
@@ -103,7 +104,7 @@ export default function AdminCategoriesPage() {
         </button>
       </form>
 
-      {categories === null && !error && <div className="loading-state"><div className="spinner" /><p>Loading categories…</p></div>}
+      {categories === null && !error && <TableSkeleton rows={4} cols={3} label="Loading categories…" />}
 
       {categories && (
         <div className="table-wrap">

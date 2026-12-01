@@ -7,6 +7,7 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { Stars } from '../../components/Stars'
 import { api, ApiError } from '../../lib/api'
 import { money, type DashboardSummary } from '../../lib/types'
+import { DashboardSkeleton } from '../../components/Skeleton'
 
 export default function AdminDashboardPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
@@ -20,12 +21,7 @@ export default function AdminDashboardPage() {
 
   if (error) return <div className="alert alert-error">{error}</div>
   if (!summary) {
-    return (
-      <div className="loading-state">
-        <div className="spinner" />
-        <p>Loading studio analytics…</p>
-      </div>
-    )
+    return <DashboardSkeleton />
   }
 
   return (

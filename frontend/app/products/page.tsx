@@ -8,6 +8,7 @@ import { ProductCard } from '../../components/ProductCard'
 import { useCart } from '../../lib/cart-context'
 import { api, ApiError } from '../../lib/api'
 import type { Category, Product } from '../../lib/types'
+import { ProductGridSkeleton } from '../../components/Skeleton'
 
 function ProductsPageInner() {
   const searchParams = useSearchParams()
@@ -134,20 +135,7 @@ function ProductsPageInner() {
 
         {/* Loading State */}
         {loading && (
-          <div className="product-grid">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-              <div key={i} className="product-card" style={{ opacity: 0.6 }}>
-                <div className="product-image" style={{ background: 'var(--bg-subtle)' }}>
-                  <div className="spinner" />
-                </div>
-                <div className="product-meta">
-                  <div style={{ height: 12, background: 'var(--bg-subtle)', borderRadius: 4, width: '40%', marginBottom: 12 }} />
-                  <div style={{ height: 18, background: 'var(--bg-subtle)', borderRadius: 4, width: '80%', marginBottom: 16 }} />
-                  <div style={{ height: 16, background: 'var(--bg-subtle)', borderRadius: 4, width: '30%', marginTop: 'auto' }} />
-                </div>
-              </div>
-            ))}
-          </div>
+          <ProductGridSkeleton label="Loading catalog…" />
         )}
 
         {/* Error State */}
@@ -191,10 +179,7 @@ export default function ProductsPage() {
       fallback={
         <main>
           <Header />
-          <div className="shell loading-state" style={{ margin: '60px auto' }}>
-            <div className="spinner" />
-            <p>Loading catalog…</p>
-          </div>
+          <section className="shell section"><ProductGridSkeleton label="Loading catalog…" /></section>
         </main>
       }
     >

@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { ProductForm } from '../../../../../components/admin/ProductForm'
 import { api, ApiError } from '../../../../../lib/api'
 import type { Product } from '../../../../../lib/types'
+import { CardListSkeleton } from '../../../../../components/Skeleton'
 
 export default function EditProductPage() {
   const params = useParams<{ id: string }>()
@@ -19,7 +20,7 @@ export default function EditProductPage() {
     <>
       <h1 className="admin-title">Edit product</h1>
       {error && <div className="alert alert-error">{error}</div>}
-      {!error && !product && <div className="loading-state"><div className="spinner" />Loading…</div>}
+      {!error && !product && <CardListSkeleton count={2} label="Loading product…" />}
       {product && <ProductForm product={product} />}
     </>
   )

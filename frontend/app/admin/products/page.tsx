@@ -7,6 +7,7 @@ import { api, ApiError, productImageUrl } from '../../../lib/api'
 import { money, type Page, type Product } from '../../../lib/types'
 import { Pagination } from '../../../components/Pagination'
 import { placeholderImage } from '../../../lib/placeholder'
+import { TableSkeleton } from '../../../components/Skeleton'
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
@@ -73,10 +74,7 @@ export default function AdminProductsPage() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <div className="loading-state">
-          <div className="spinner" />
-          <p>Loading inventory…</p>
-        </div>
+        <TableSkeleton cols={6} label="Loading inventory…" />
       ) : (
         <div className="table-wrap">
           <table>

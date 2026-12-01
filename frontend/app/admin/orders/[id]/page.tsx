@@ -9,6 +9,7 @@ import { Stars } from '../../../../components/Stars'
 import { OrderHistory } from '../../../../components/OrderHistory'
 import { api, ApiError } from '../../../../lib/api'
 import { money, type Order, type OrderStatus } from '../../../../lib/types'
+import { CardListSkeleton } from '../../../../components/Skeleton'
 
 const dateTime = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -99,12 +100,7 @@ export default function AdminOrderDetailPage() {
 
   if (error && !order) return <div className="alert alert-error">{error}</div>
   if (!order) {
-    return (
-      <div className="loading-state">
-        <div className="spinner" />
-        <p>Loading order…</p>
-      </div>
-    )
+    return <CardListSkeleton label="Loading order…" />
   }
 
   const shipping = nextStatus === 'SHIPPED'

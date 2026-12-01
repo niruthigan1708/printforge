@@ -8,6 +8,7 @@ import { ProductCard } from '../components/ProductCard'
 import { useCart } from '../lib/cart-context'
 import { api, ApiError } from '../lib/api'
 import type { Category, Product } from '../lib/types'
+import { ProductGridSkeleton } from '../components/Skeleton'
 
 export default function Home() {
   const { addItem } = useCart()
@@ -134,10 +135,7 @@ export default function Home() {
         {error && <div className="alert alert-error">{error}</div>}
 
         {loading && (
-          <div className="loading-state">
-            <div className="spinner" />
-            <p>Loading curated objects…</p>
-          </div>
+          <ProductGridSkeleton count={4} label="Loading curated objects…" />
         )}
 
         {!loading && products.length > 0 && (

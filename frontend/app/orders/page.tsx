@@ -9,6 +9,7 @@ import { Pagination } from '../../components/Pagination'
 import { RequireAuth } from '../../lib/guards'
 import { api, ApiError } from '../../lib/api'
 import { money, type CustomPrintRequest, type Order, type Page } from '../../lib/types'
+import { CardListSkeleton } from '../../components/Skeleton'
 
 const PAGE_SIZE = 10
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -47,7 +48,7 @@ function EmptyState({ icon, title, text, href, cta }: { icon: React.ReactNode; t
 }
 
 function Loading({ text }: { text: string }) {
-  return <div className="loading-state"><div className="spinner" /><p>{text}</p></div>
+  return <CardListSkeleton label={text} />
 }
 
 function OrdersList() {

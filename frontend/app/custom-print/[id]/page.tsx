@@ -9,6 +9,7 @@ import { StatusBadge } from '../../../components/StatusBadge'
 import { RequireAuth } from '../../../lib/guards'
 import { api, ApiError } from '../../../lib/api'
 import { money, type CustomPrintRequest } from '../../../lib/types'
+import { CardListSkeleton } from '../../../components/Skeleton'
 
 function CustomPrintDetail() {
   const params = useParams<{ id: string }>()
@@ -64,10 +65,7 @@ function CustomPrintDetail() {
     return (
       <main>
         <Header />
-        <div className="shell loading-state" style={{ margin: '80px auto' }}>
-          <div className="spinner" />
-          <p>Loading custom request details…</p>
-        </div>
+        <CardListSkeleton label="Loading custom request details…" className="shell section" />
       </main>
     )
   }

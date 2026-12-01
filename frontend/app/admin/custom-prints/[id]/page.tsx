@@ -7,6 +7,7 @@ import { Download, ArrowLeft, FileCode, CheckCircle2, DollarSign, Send } from 'l
 import { StatusBadge } from '../../../../components/StatusBadge'
 import { api, ApiError } from '../../../../lib/api'
 import { money, type CustomPrintRequest, type RequestStatus } from '../../../../lib/types'
+import { CardListSkeleton } from '../../../../components/Skeleton'
 
 export default function AdminCustomPrintDetailPage() {
   const params = useParams<{ id: string }>()
@@ -88,12 +89,7 @@ export default function AdminCustomPrintDetailPage() {
 
   if (error && !request) return <div className="alert alert-error">{error}</div>
   if (!request) {
-    return (
-      <div className="loading-state">
-        <div className="spinner" />
-        <p>Loading 3D print request…</p>
-      </div>
-    )
+    return <CardListSkeleton label="Loading 3D print request…" />
   }
 
   // Both come from the server's workflow rules, so the UI never offers a move the API would reject.

@@ -5,11 +5,26 @@ import Link from 'next/link'
 import { EyeOff, MessageSquare, Pencil, Trash2 } from 'lucide-react'
 import { StarInput, Stars } from './Stars'
 import { useAuth } from '../lib/auth-context'
+import { useCountUp } from '../lib/count-up'
 import { api, ApiError } from '../lib/api'
 import type { MyReview, Page, Review } from '../lib/types'
 
 const PAGE_SIZE = 5
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
+
+/** The big average beside the heading. It rolls to the new value when a review changes it. */
+function AverageRating({ average, count }: { average: number; count: number }) {
+  const shown = useCountUp(average)
+  return (
+    <div className="reviews-average">
+      <span className="reviews-average-value" aria-label={`${average.toFixed(1)} out of 5`}>{shown.toFixed(1)}</span>
+      <div>
+        <Stars value={average} size={18} />
+        <div className="rating-count">{count} review{count === 1 ? '' : 's'}</div>
+      </div>
+    </div>
+  )
+}
 
 /**
  * A product's reviews, plus the signed-in customer's own review form. Only customers who received
@@ -103,15 +118,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
           <div className="eyebrow">Verified Buyers</div>
           <h2>Customer reviews.</h2>
         </div>
-        {count > 0 && average != null && (
-          <div className="reviews-average">
-            <span className="reviews-average-value">{average.toFixed(1)}</span>
-            <div>
-              <Stars value={average} size={18} />
-              <div className="rating-count">{count} review{count === 1 ? '' : 's'}</div>
-            </div>
-          </div>
-        )}
+        {count > 0 && average != null && <AverageRating average={average} count={count} />}
       </div>
 
       {/* The customer's own review, or the way to write one. */}

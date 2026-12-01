@@ -7,6 +7,7 @@ import { Stars } from '../../../components/Stars'
 import { Pagination } from '../../../components/Pagination'
 import { api, ApiError } from '../../../lib/api'
 import type { Page, Review } from '../../../lib/types'
+import { TableSkeleton } from '../../../components/Skeleton'
 
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
@@ -59,10 +60,7 @@ export default function AdminReviewsPage() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <div className="loading-state">
-          <div className="spinner" />
-          <p>Loading reviews…</p>
-        </div>
+        <TableSkeleton cols={6} label="Loading reviews…" />
       ) : (
         <div className="table-wrap">
           <table>

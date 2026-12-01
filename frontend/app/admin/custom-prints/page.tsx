@@ -7,6 +7,7 @@ import { StatusBadge } from '../../../components/StatusBadge'
 import { api, ApiError } from '../../../lib/api'
 import type { CustomPrintRequest, Page } from '../../../lib/types'
 import { Pagination } from '../../../components/Pagination'
+import { TableSkeleton } from '../../../components/Skeleton'
 
 export default function AdminCustomPrintsPage() {
   const [requests, setRequests] = useState<CustomPrintRequest[]>([])
@@ -39,10 +40,7 @@ export default function AdminCustomPrintsPage() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <div className="loading-state">
-          <div className="spinner" />
-          <p>Loading 3D print queue…</p>
-        </div>
+        <TableSkeleton cols={6} label="Loading 3D print queue…" />
       ) : (
         <div className="table-wrap">
           <table>

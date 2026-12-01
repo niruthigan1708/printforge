@@ -13,6 +13,7 @@ import { OrderHistory } from '../../../components/OrderHistory'
 import { RequireAuth } from '../../../lib/guards'
 import { api, ApiError } from '../../../lib/api'
 import { money, type Order } from '../../../lib/types'
+import { CardListSkeleton } from '../../../components/Skeleton'
 
 function OrderDetail() {
   const params = useParams<{ id: string }>()
@@ -61,10 +62,7 @@ function OrderDetail() {
     return (
       <main>
         <Header />
-        <div className="shell loading-state" style={{ margin: '80px auto' }}>
-          <div className="spinner" />
-          <p>Loading order status…</p>
-        </div>
+        <CardListSkeleton label="Loading order status…" className="shell section" />
       </main>
     )
   }

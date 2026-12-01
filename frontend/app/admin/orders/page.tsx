@@ -8,6 +8,7 @@ import { Stars } from '../../../components/Stars'
 import { api, ApiError } from '../../../lib/api'
 import { money, type Order, type OrderStatus, type Page } from '../../../lib/types'
 import { Pagination } from '../../../components/Pagination'
+import { TableSkeleton } from '../../../components/Skeleton'
 
 type Filter = '' | 'PROBLEMS' | OrderStatus
 
@@ -106,10 +107,7 @@ export default function AdminOrdersPage() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <div className="loading-state">
-          <div className="spinner" />
-          <p>Loading studio orders…</p>
-        </div>
+        <TableSkeleton cols={7} label="Loading studio orders…" />
       ) : (
         <div className="table-wrap">
           <table>

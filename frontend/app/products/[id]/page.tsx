@@ -13,6 +13,7 @@ import { placeholderImage } from '../../../lib/placeholder'
 import { flyToCart } from '../../../lib/fly-to-cart'
 import { ProductReviews } from '../../../components/ProductReviews'
 import { RatingSummary } from '../../../components/Stars'
+import { ProductDetailSkeleton } from '../../../components/Skeleton'
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>()
@@ -65,10 +66,7 @@ export default function ProductDetailPage() {
     return (
       <main>
         <Header />
-        <div className="shell loading-state" style={{ margin: '80px auto' }}>
-          <div className="spinner" />
-          <p>Loading product details…</p>
-        </div>
+        <ProductDetailSkeleton />
       </main>
     )
   }

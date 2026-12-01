@@ -2298,3 +2298,126 @@ html.theme-collapse::view-transition-new(root) {
   animation-delay: calc(var(--i, 0) * 0.35s);
 }
 .tracker-step.problem .tracker-label { color: var(--accent-amber-text); }
+
+/* ---------- Product photos "print" in, layer by layer (components/PrintReveal.tsx) ----------
+   The photo is uncovered bottom-up in steps by a Web Animation; this is the nozzle line that
+   rides up just ahead of it. It only exists while a photo is printing. */
+.print-nozzle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 2px;
+  margin-top: -1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--accent-primary) 12%, #FFD2B0 50%, var(--accent-primary) 88%, transparent);
+  box-shadow: 0 0 10px 2px rgba(255, 92, 0, 0.55), 0 0 26px 6px rgba(255, 92, 0, 0.22);
+}
+
+/* ---------- Ratings come alive ---------- */
+/* Read-only stars sweep in when they first appear and glide when the value changes. */
+.stars-filled {
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: starsSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes starsSweep { from { width: 0; } }
+
+/* Picking a rating: the stars light up one after another towards the pointer. */
+.star-input button { position: relative; }
+.star-input-icon { display: inline-flex; }
+.star-input button svg { transition: fill 0.15s ease, color 0.15s ease; }
+.star-input button.on { transition: color 0.15s ease calc(var(--i, 0) * 45ms), transform 0.15s ease; }
+.star-input button.on svg { transition: fill 0.15s ease calc(var(--i, 0) * 45ms); }
+/* The chosen star pops... */
+.star-input-icon[data-pop] { animation: starPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes starPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45) rotate(-12deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+/* ...and throws out a small ring of sparks. */
+.star-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.star-sparks i {
+  position: absolute;
+  left: -2.5px;
+  top: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  opacity: 0;
+  animation: starSpark 0.6s ease-out forwards;
+}
+.star-sparks i:nth-child(even) { background: var(--accent-primary); width: 4px; height: 4px; }
+@keyframes starSpark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-24px) scale(0.3); }
+}
+
+/* ---------- Loading placeholders (components/Skeleton.tsx) ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background-color: var(--bg-subtle);
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  background-position: 150% 0;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+:root[data-theme="dark"] .skeleton { background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.06) 50%, transparent 80%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .skeleton { background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.06) 50%, transparent 80%); }
+}
+@keyframes skeletonShimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.skeleton-card { pointer-events: none; }
+.skeleton-card:hover { transform: none; box-shadow: var(--shadow-sm); border-color: var(--border-subtle); }
+.skeleton-image { height: 230px; border-radius: 0; }
+.skeleton-detail {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 60px;
+  padding: 36px 0 80px;
+}
+@media (max-width: 900px) {
+  .skeleton-detail { grid-template-columns: 1fr; gap: 28px; }
+}
+.skeleton-table { padding: 6px 0; }
+.skeleton-table-row {
+  display: grid;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.skeleton-table-row:last-child { border-bottom: 0; }
+.skeleton-table-head { padding-top: 12px; padding-bottom: 12px; }
+.skeleton-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+  .stars-filled { animation: none; transition: none; }
+  .star-input-icon[data-pop], .star-sparks i { animation: none; }
+  .star-sparks { display: none; }
+}
