@@ -254,6 +254,12 @@ export default function AdminOrderDetailPage() {
                   <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>{money(item.subtotal)}</td>
                 </tr>
               ))}
+              {order.discountCode && (
+                <tr>
+                  <td colSpan={3}>Discount <span className="discount-code-tag">{order.discountCode}</span></td>
+                  <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>−{money(order.discountAmount)}</td>
+                </tr>
+              )}
               <tr>
                 <td colSpan={3}>Delivery fee</td>
                 <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>{money(order.deliveryFee)}</td>

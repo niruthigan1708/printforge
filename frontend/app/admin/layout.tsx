@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Box, ShoppingBag, Layers, ShieldCheck, Star, Tags } from 'lucide-react'
+import { LayoutDashboard, Box, ShoppingBag, Layers, ShieldCheck, Star, Tags, BadgePercent } from 'lucide-react'
 import { Header } from '../../components/Header'
 import { RequireAdmin } from '../../lib/guards'
 
@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/admin/custom-prints', label: 'Custom Prints', icon: Layers },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
+  { href: '/admin/discounts', label: 'Discounts', icon: BadgePercent },
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

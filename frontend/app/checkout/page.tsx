@@ -1,11 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, ShieldCheck, Truck, ArrowRight, Box } from 'lucide-react'
+import { ArrowLeft, ShieldCheck, Truck, ArrowRight, Box, BadgePercent } from 'lucide-react'
 import { FormEvent, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Header } from '../../components/Header'
-import { money, type Order } from '../../lib/types'
+import { money, type DiscountCheck, type Order } from '../../lib/types'
 import { describeCartChanges, useCart } from '../../lib/cart-context'
 import { useAuth } from '../../lib/auth-context'
 import { api, ApiError } from '../../lib/api'
@@ -34,6 +34,49 @@ export default function CheckoutPage() {
   const [editedName, setEditedName] = useState<string | null>(null)
   const shippingName = editedName ?? user?.name ?? ''
 
+  // Discount code: checked against the server, which also re-checks it when the order is placed.
+  const [codeInput, setCodeInput] = useState('')
+  const [discount, setDiscount] = useState<(DiscountCheck & { subtotal: number }) | null>(null)
+  const [codeError, setCodeError] = useState('')
+  const [checkingCode, setCheckingCode] = useState(false)
+  const discountAmount = discount?.discountAmount ?? 0
+  // Rounded to cents, so the total sent matches the server's to the rupee-cent.
+  const payable = total === null ? null : Math.round((total - discountAmount) * 100) / 100
+
+  async function checkCode(code: string, forSubtotal: number) {
+    setCheckingCode(true)
+    setCodeError('')
+    try {
+      const result = await api.post<DiscountCheck>('/discount-codes/check', { code, subtotal: forSubtotal })
+      setDiscount({ ...result, subtotal: forSubtotal })
+      setCodeInput('')
+    } catch (err) {
+      setDiscount(null)
+      setCodeError(err instanceof ApiError ? err.message : 'Could not check this code.')
+    } finally {
+      setCheckingCode(false)
+    }
+  }
+
+  function applyCode(event: FormEvent) {
+    event.preventDefault()
+    if (codeInput.trim()) checkCode(codeInput.trim(), subtotal)
+  }
+
+  // A percentage depends on the subtotal: if the cart changed (prices refreshed), check again.
+  useEffect(() => {
+    if (!discount || discount.subtotal === subtotal) return
+    let stale = false
+    api.post<DiscountCheck>('/discount-codes/check', { code: discount.code, subtotal })
+      .then(result => { if (!stale) setDiscount({ ...result, subtotal }) })
+      .catch(err => {
+        if (stale) return
+        setDiscount(null)
+        setCodeError(err instanceof ApiError ? err.message : 'Your discount code no longer applies.')
+      })
+    return () => { stale = true }
+  }, [discount, subtotal])
+
   useEffect(() => {
     if (!loading && !user) router.replace('/login?redirect=/checkout')
   }, [loading, user, router])
@@ -41,7 +84,7 @@ export default function CheckoutPage() {
   async function submit(event: FormEvent) {
     event.preventDefault()
     setError('')
-    if (total === null || hasUnavailable) return
+    if (payable === null || hasUnavailable) return
     setSubmitting(true)
     try {
       const created = await api.post<Order>('/orders', {
@@ -49,13 +92,16 @@ export default function CheckoutPage() {
         ...form,
         shippingName,
         // The server refuses the order if its total differs from the one shown here.
-        expectedTotal: total,
+        expectedTotal: payable,
+        discountCode: discount?.code,
       })
       clear()
       setOrder(created)
     } catch (err) {
       // A 409 means prices or stock moved: reload them so the summary shows what would be charged.
       if (err instanceof ApiError && err.status === 409) refresh().then(result => setNotice(describeCartChanges(result) ?? '')).catch(() => {})
+      // The code stopped working in the meantime (used up, expired, switched off): take it off.
+      if (err instanceof ApiError && err.status === 400 && /discount code/i.test(err.message)) setDiscount(null)
       setError(err instanceof ApiError ? err.message : 'Could not place your order. Please try again.')
     } finally {
       setSubmitting(false)
@@ -110,6 +156,12 @@ export default function CheckoutPage() {
                 <span style={{ color: 'var(--text-muted)' }}>ADDRESS:</span>
                 <b>{order.shippingAddress}, {order.shippingCity}</b>
               </div>
+              {order.discountCode && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 13 }}>
+                  <span style={{ color: 'var(--text-muted)' }}>DISCOUNT ({order.discountCode}):</span>
+                  <b style={{ color: 'var(--accent-emerald)' }}>−{money(order.discountAmount)}</b>
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
                 <span>Total Payment on Delivery:</span>
                 <b style={{ color: 'var(--accent-primary)', fontFamily: 'var(--font-mono)' }}>{money(order.totalAmount)}</b>
@@ -280,7 +332,7 @@ export default function CheckoutPage() {
             <button
               className="btn btn-primary"
               type="submit"
-              disabled={submitting || total === null || hasUnavailable}
+              disabled={submitting || payable === null || hasUnavailable || checkingCode}
               style={{ padding: '16px 28px', fontSize: 16 }}
             >
               {submitting ? 'Confirming Order…' : 'Place Order & Start 3D Print'} <ArrowRight size={18} />
@@ -309,17 +361,50 @@ export default function CheckoutPage() {
               ))}
             </div>
 
+            {/* Discount code: a separate small form, so Enter here never places the order. */}
+            {discount ? (
+              <div className="discount-applied">
+                <BadgePercent size={16} />
+                <div>
+                  <b>{discount.code}</b>
+                  <span>{discount.description}</span>
+                </div>
+                <button type="button" className="link-btn" onClick={() => { setDiscount(null); setCodeError('') }}>Remove</button>
+              </div>
+            ) : (
+              <form className="discount-form" onSubmit={applyCode}>
+                <input
+                  value={codeInput}
+                  onChange={e => setCodeInput(e.target.value)}
+                  placeholder="Discount code"
+                  aria-label="Discount code"
+                  maxLength={30}
+                  autoCapitalize="characters"
+                />
+                <button className="btn secondary btn-sm" type="submit" disabled={checkingCode || !codeInput.trim()}>
+                  {checkingCode ? 'Checking…' : 'Apply'}
+                </button>
+              </form>
+            )}
+            {codeError && <div className="discount-error" role="alert">{codeError}</div>}
+
             <div className="summary-line">
               <span>Subtotal</span>
               <b>{money(subtotal)}</b>
             </div>
+            {discount && (
+              <div className="summary-line discount-line">
+                <span>Discount</span>
+                <b>−{money(discountAmount)}</b>
+              </div>
+            )}
             <div className="summary-line">
               <span>Delivery</span>
               <b>{deliveryFee === null ? '—' : deliveryFee === 0 ? <span style={{ color: 'var(--accent-emerald)' }}>FREE</span> : money(deliveryFee)}</b>
             </div>
             <div className="summary-total">
               <span>Total</span>
-              <span style={{ color: 'var(--accent-primary)' }}>{total === null ? '—' : money(total)}</span>
+              <span style={{ color: 'var(--accent-primary)' }}>{payable === null ? '—' : money(payable)}</span>
             </div>
             {notice && <div className="alert alert-success" style={{ marginTop: 12 }}>{notice}</div>}
 

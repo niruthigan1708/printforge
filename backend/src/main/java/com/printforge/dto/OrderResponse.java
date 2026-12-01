@@ -17,12 +17,14 @@ import java.util.List;
  * @param feedback         the customer's rating of the order; null until given
  * @param canGiveFeedback  the customer may rate the order now (it has arrived and is not rated yet)
  * @param canReship        the studio may send the order again (a non-delivery report is open)
+ * @param discountCode     the discount code used, if any; discountAmount is what it took off the items
  */
 public record OrderResponse(Long id, String orderNumber, BigDecimal subtotal, BigDecimal deliveryFee, BigDecimal totalAmount, String status,
   String shippingName, String shippingPhone, String shippingAddress, String shippingCity, String shippingPostalCode,
   Instant createdAt, Instant updatedAt, String customerName, String customerEmail, List<Item> items, List<String> nextStatuses, boolean canCancel,
   String trackingNumber, Instant deliveredAt, Instant receivedAt, String receipt, Instant receiptDeadline, boolean canConfirmReceipt, boolean canReportIssue,
-  Issue issue, List<Event> history, Feedback feedback, boolean canGiveFeedback, boolean canReship) {
+  Issue issue, List<Event> history, Feedback feedback, boolean canGiveFeedback, boolean canReship,
+  String discountCode, BigDecimal discountAmount) {
 
   /** productId lets the customer's order page link each item to its product (and its review form). */
   public record Item(Long productId, String name, int quantity, BigDecimal unitPrice, BigDecimal subtotal) { }
@@ -60,7 +62,8 @@ public record OrderResponse(Long id, String orderNumber, BigDecimal subtotal, Bi
       order.customerCanConfirmReceipt(now), order.customerCanReportIssue(now), issue,
       order.getEvents().stream().map(event -> event(event, admin)).toList(),
       order.getFeedbackRating() == null ? null : new Feedback(order.getFeedbackRating(), order.getFeedbackComment(), order.getFeedbackAt()),
-      order.customerCanGiveFeedback(now), order.canReship());
+      order.customerCanGiveFeedback(now), order.canReship(),
+      order.getDiscountCode() == null ? null : order.getDiscountCode().getCode(), order.getDiscountAmount());
   }
 
   private static Event event(OrderEvent event, boolean admin) {

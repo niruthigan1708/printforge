@@ -186,6 +186,12 @@ function OrderDetail() {
               <span>Items Subtotal</span>
               <b>{money(order.subtotal)}</b>
             </div>
+            {order.discountCode && (
+              <div className="summary-line discount-line">
+                <span>Discount <span className="discount-code-tag">{order.discountCode}</span></span>
+                <b>−{money(order.discountAmount)}</b>
+              </div>
+            )}
             <div className="summary-line">
               <span>Delivery Fee</span>
               <b>{order.deliveryFee === 0 ? <span style={{ color: 'var(--accent-emerald)' }}>FREE</span> : money(order.deliveryFee)}</b>

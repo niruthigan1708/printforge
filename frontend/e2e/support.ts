@@ -23,8 +23,9 @@ export function failOnBrowserErrors(page: Page) {
   const problems: string[] = []
   page.on('pageerror', error => problems.push(`pageerror: ${error.message}`))
   page.on('console', message => {
-    // Expected 4xx answers (e.g. checking a signed-out session) are logged by the browser too.
-    if (message.type() === 'error' && !/status of 40[134]/.test(message.text())) problems.push(`console: ${message.text()}`)
+    // Expected 4xx answers (e.g. checking a signed-out session, or a refused discount code) are
+    // logged by the browser too.
+    if (message.type() === 'error' && !/status of 40[0134]/.test(message.text())) problems.push(`console: ${message.text()}`)
   })
   return () => expect(problems, 'browser errors').toEqual([])
 }

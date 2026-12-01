@@ -46,6 +46,25 @@ export type OrderEvent = {
   createdAt: string
 }
 
+/** A code that works on the cart, from POST /discount-codes/check. */
+export type DiscountCheck = { code: string; description: string; discountAmount: number }
+
+/** A discount code as the studio manages it. expiresOn is the last day it works (YYYY-MM-DD). */
+export type DiscountCode = {
+  id: number
+  code: string
+  type: 'PERCENT' | 'AMOUNT'
+  value: number
+  minSubtotal: number | null
+  expiresOn: string | null
+  maxUses: number | null
+  usedCount: number
+  oncePerCustomer: boolean
+  active: boolean
+  expired: boolean
+  createdAt: string
+}
+
 export type Order = {
   id: number
   orderNumber: string
@@ -86,6 +105,9 @@ export type Order = {
   canGiveFeedback: boolean
   /** Admin: the customer reported it missing, so it can be sent again with a new tracking number. */
   canReship: boolean
+  /** The discount code used, if any, and what it took off the items (0 without one). */
+  discountCode: string | null
+  discountAmount: number
 }
 
 export type OrderFeedback = { rating: number; comment: string | null; createdAt: string }

@@ -34,6 +34,9 @@ public record OrderNotification(Kind kind, Long orderId, String orderNumber, Str
       text.append("  ").append(item.getQuantity()).append(" x ").append(item.getProductName())
         .append("  ").append(money(item.getSubtotal())).append('\n');
     }
+    if (order.getDiscountCode() != null) {
+      text.append("\nDiscount (").append(order.getDiscountCode().getCode()).append("): -").append(money(order.getDiscountAmount()));
+    }
     boolean freeDelivery = order.getDeliveryFee() == null || order.getDeliveryFee().signum() == 0;
     text.append("\nDelivery: ").append(freeDelivery ? "Free" : money(order.getDeliveryFee()))
       .append("\nTotal, to pay on delivery: ").append(money(order.getTotalAmount()))

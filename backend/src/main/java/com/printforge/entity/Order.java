@@ -31,6 +31,9 @@ public class Order {
   @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true) private List<OrderItem> items = new ArrayList<>();
   @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true) @OrderBy("createdAt ASC, id ASC") private List<OrderEvent> events = new ArrayList<>();
   private BigDecimal subtotal; private BigDecimal deliveryFee; private BigDecimal totalAmount;
+  /** The code used on this order, if any, and how much it took off the item subtotal. */
+  @ManyToOne private DiscountCode discountCode;
+  @Column(nullable = false) private BigDecimal discountAmount = BigDecimal.ZERO;
   @Enumerated(EnumType.STRING) private OrderStatus status = OrderStatus.PENDING;
   private String shippingName; private String shippingPhone; private String shippingAddress; private String shippingCity; private String shippingPostalCode;
   @Column(length = 100) private String trackingNumber;

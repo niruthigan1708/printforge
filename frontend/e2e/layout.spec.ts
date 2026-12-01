@@ -3,7 +3,7 @@ import { ADMIN, CUSTOMER, login } from './support'
 
 const PUBLIC = ['/', '/products', '/products/1', '/cart', '/login', '/register']
 const CUSTOMER_PAGES = ['/checkout', '/orders', '/account', '/custom-print']
-const ADMIN_PAGES = ['/admin', '/admin/products', '/admin/products/new', '/admin/categories', '/admin/orders', '/admin/custom-prints']
+const ADMIN_PAGES = ['/admin', '/admin/products', '/admin/products/new', '/admin/categories', '/admin/orders', '/admin/custom-prints', '/admin/discounts']
 
 test.use({ viewport: { width: 360, height: 740 } })
 

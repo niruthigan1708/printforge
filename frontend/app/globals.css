@@ -2613,3 +2613,61 @@ html.theme-collapse::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .sales-bar, .best-seller-bar { animation: none; }
 }
+
+/* ---------- Discount codes ---------- */
+/* Checkout: the code box, the applied code, and the discount line in the summary. */
+.discount-form { display: flex; gap: 8px; margin: 4px 0 12px; }
+.discount-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.discount-form input::placeholder { text-transform: none; font-family: inherit; }
+.discount-applied {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--accent-emerald);
+  border-radius: var(--radius-sm);
+  background: var(--accent-emerald-subtle);
+  color: var(--accent-emerald-text);
+  animation: discountIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.discount-applied > div { flex: 1; display: grid; font-size: 12px; }
+.discount-applied b { font-family: var(--font-mono); font-size: 13px; }
+@keyframes discountIn { from { opacity: 0; transform: scale(0.96); } }
+.discount-error { margin: -4px 0 12px; font-size: 12px; color: var(--accent-red-text); }
+.discount-line b { color: var(--accent-emerald); }
+.discount-code-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px dashed var(--border-medium);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Admin: the create form wraps into as many columns as fit. */
+.discount-admin-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.discount-checkbox { display: flex; align-items: center; gap: 8px; flex-direction: row; padding-bottom: 10px; }
+.discount-checkbox input { width: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .discount-applied { animation: none; }
+}

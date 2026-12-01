@@ -21,7 +21,7 @@ import java.util.UUID;
 @Service @RequiredArgsConstructor
 public class OrderService {
   private final OrderRepository orders; private final UserRepository users; private final ProductRepository products; private final ShopSettings shopSettings;
-  private final ApplicationEventPublisher events;
+  private final ApplicationEventPublisher events; private final DiscountService discounts;
 
   /** Admin order list filters: every order, those with an open delivery problem, or one status. */
   public static final String FILTER_PROBLEMS = "PROBLEMS";
@@ -46,6 +46,12 @@ public class OrderService {
       OrderItem item = new OrderItem(); item.setOrder(order); item.setProduct(product); item.setProductName(product.getName()); item.setQuantity(quantity); item.setUnitPrice(product.getPrice()); item.setSubtotal(product.getPrice().multiply(BigDecimal.valueOf(quantity))); order.getItems().add(item); subtotal = subtotal.add(item.getSubtotal());
     }
     order.setSubtotal(subtotal); order.setDeliveryFee(shopSettings.deliveryFeeFor(subtotal)); order.setTotalAmount(subtotal.add(order.getDeliveryFee())); order.setShippingName(request.shippingName()); order.setShippingPhone(request.shippingPhone()); order.setShippingAddress(request.shippingAddress()); order.setShippingCity(request.shippingCity()); order.setShippingPostalCode(request.shippingPostalCode());
+    // A discount comes off the items only; the delivery fee was decided on the full subtotal above,
+    // so a code never makes delivery cost more.
+    if (request.discountCode() != null && !request.discountCode().isBlank()) {
+      discounts.apply(order, request.discountCode());
+      order.setTotalAmount(subtotal.subtract(order.getDiscountAmount()).add(order.getDeliveryFee()));
+    }
     // The cart shows prices saved when items were added. If a price or the delivery fee changed
     // since, refuse rather than charge a different amount than the customer agreed to. Throwing
     // rolls back the stock deducted above.
@@ -104,6 +110,7 @@ public class OrderService {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "This order is already " + order.getStatus() + " and can no longer be cancelled online. Please contact us.");
     }
     restock(order);
+    discounts.release(order);
     order.setStatus(OrderStatus.CANCELLED);
     order.setUpdatedAt(Instant.now());
     order.record(OrderEvent.Type.STATUS_CHANGED, order.getCustomer(), "Cancelled by the customer");
@@ -233,7 +240,7 @@ public class OrderService {
       if (tracking == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A tracking number is required to mark an order as shipped");
       order.setTrackingNumber(tracking);
     }
-    if (status == OrderStatus.CANCELLED) restock(order);
+    if (status == OrderStatus.CANCELLED) { restock(order); discounts.release(order); }
     Instant now = Instant.now();
     order.setStatus(status);
     if (status == OrderStatus.DELIVERED) order.setDeliveredAt(now);

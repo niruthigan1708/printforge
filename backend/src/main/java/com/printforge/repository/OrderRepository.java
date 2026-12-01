@@ -32,6 +32,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
   long countByFeedbackRatingIsNotNull();
 
+  /** Whether this customer already has a live (not cancelled) order that used this code. */
+  boolean existsByCustomerAndDiscountCodeAndStatusNot(User customer, com.printforge.entity.DiscountCode discountCode, OrderStatus status);
+
   /**
    * The customer's delivered orders that contain the product; whether each counts as received
    * (confirmed, or the window has passed) is decided in Java, see Order#countsAsReceived.

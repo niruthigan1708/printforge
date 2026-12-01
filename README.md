@@ -17,7 +17,7 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Cart with quantity controls, persisted locally
 - Motion: pages fade in on navigation, added products fly into the cart icon, product cards tilt towards the mouse, the hero shape floats and turns, and the order tracker fills step by step (all off with reduced motion)
 - Light and dark themes: follows the device setting, with a header toggle that is remembered (applied before the first paint, so pages never flash the wrong theme); switching to dark spreads a soft glow out of the moon button, and switching back gathers the dark back into the sun
-- Checkout with cash-on-delivery / demo payment, server-side stock validation
+- Checkout with cash-on-delivery / demo payment, server-side stock validation, and discount codes
 - Order history with a visual status tracker (Placed → Confirmed → Printing → Ready → Shipped → Delivered), the tracking number, and a timeline of every change
 - Confirm a delivered order arrived, or report within 14 days that it did not (the tracker then shows "Not received" instead of "Delivered")
 - Rate a whole order (1–5 stars) once it has arrived
@@ -32,6 +32,7 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Order list with a filter (delivery problems or any status), each order's receipt state and rating, and a View button for its detail page
 - Order status management; shipping requires a tracking number, and each order page shows its full history (who changed what, when), the customer's rating, and lets staff resolve a "not received" report or send the order again with a new tracking number
 - Review moderation: hide or restore any product review
+- Discount codes: percentage or fixed amount off, with an optional minimum order, last day, total number of uses and once-per-customer limit; switch codes on or off and see how often each was used
 - Custom print request review: download the uploaded file, send a quote, update production status
 
 ## Screenshots
@@ -77,8 +78,9 @@ The backend never exposes JPA entities over HTTP — every endpoint returns a DT
 | `users` | `id, name, email (unique), password (BCrypt), role, created_at` |
 | `category` | `id, name (unique), description` |
 | `product` | `id, name, description, price, stock_quantity, material, color, image_url, category_id, active, created_at, updated_at` |
-| `customer_orders` | `id, order_number (PF-1001…), customer_id, subtotal, delivery_fee, total_amount, status, shipping_*, tracking_number, delivered_at, received_at, issue_reported_at, issue_note, issue_resolved_at, issue_resolution, feedback_rating, feedback_comment, feedback_at, created_at, updated_at` |
+| `customer_orders` | `id, order_number (PF-1001…), customer_id, subtotal, discount_code_id, discount_amount, delivery_fee, total_amount, status, shipping_*, tracking_number, delivered_at, received_at, issue_reported_at, issue_note, issue_resolved_at, issue_resolution, feedback_rating, feedback_comment, feedback_at, created_at, updated_at` |
 | `order_event` | `id, order_id, event_type (PLACED, STATUS_CHANGED, RECEIVED, ISSUE_REPORTED, ISSUE_RESOLVED, RESHIPPED), status, actor_name, actor_email, actor_role, note, created_at` (order history) |
+| `discount_code` | `id, code (unique, upper-case), discount_type (PERCENT, AMOUNT), discount_value, min_subtotal, expires_on, max_uses, used_count, once_per_customer, active, created_at` |
 | `product_review` | `id, product_id, customer_id, rating (1–5), comment, hidden, created_at, updated_at` — one per customer per product |
 | `order_item` | `id, order_id, product_id, product_name, quantity, unit_price, subtotal` — product name/price are snapshotted so past orders stay correct if a product changes later |
 | `custom_print_request` | `id, request_number (CR-1001…), customer_id, file_name, file_path, file_type, material, color, quantity, notes, status, admin_quote, admin_notes, created_at, updated_at` |
@@ -88,6 +90,8 @@ Relationships: one customer → many orders and many custom print requests; one 
 **Schema migrations:** the schema is owned by [Flyway](https://flywaydb.org/) migrations in `backend/src/main/resources/db/migration` and applied automatically on startup; Hibernate only validates that the entities match (`ddl-auto: validate`). To change the schema, add a new `V<n>__description.sql` file — never edit one that has already run. Databases created before Flyway was adopted are baselined at version 1 on first start and then receive later migrations. The test suite runs the same migrations on H2, so a migration that drifts from the entities fails the build.
 
 **Order status:** `PENDING → CONFIRMED → PRINTING → READY → SHIPPED → DELIVERED`, or `CANCELLED`. Orders only move forward and production steps may be skipped, but `SHIPPED` needs a tracking number and `DELIVERED` can only follow `SHIPPED`, so an order is never marked delivered without a shipment. Orders can be cancelled until they ship; cancelling returns the items to stock. `DELIVERED` and `CANCELLED` are final. Every change is recorded with who made it (customers see staff as "PrintForge studio").
+
+**Discount codes:** a code takes money off the items only: a percentage, or a fixed amount capped at the item subtotal. The delivery fee is still worked out from the full subtotal, so a code never makes delivery cost more. Every rule (switched on, last day not passed, uses left, minimum order, once per customer) is checked again when the order is placed, with the code's row locked, so the last use of a limited code goes to exactly one order. Cancelling an order gives its use back. Codes are switched off rather than deleted, so past orders keep their record. Checking codes is limited to 20 tries per customer every 15 minutes, so codes cannot be found by guessing.
 
 **After delivery:** the customer can confirm the order arrived, or within 14 days report that it did not. A report shows on the admin dashboard and orders list until staff resolve it with an explanation the customer sees. A delivered order with no confirmation and no open report counts as received once the 14 days pass. If the parcel is lost, staff can **send it again** with a new tracking number: the order goes back to `SHIPPED`, the report is closed, and marking it delivered again starts a fresh 14 days. If staff resolve a report without re-sending it, the customer always gets at least 7 more days to confirm or report again, even if the original 14 days have run out.
 
@@ -133,7 +137,8 @@ A token only identifies the user: on every request the server re-reads the accou
 | GET | `/api/categories` | Public | List categories |
 | GET | `/api/shop/settings` | Public | `{ deliveryFee, freeDeliveryThreshold }` used to price orders |
 | POST/PUT/DELETE | `/api/categories[/{id}]` | ADMIN | Manage categories (delete blocked if products reference it) |
-| POST | `/api/orders` | CUSTOMER | Place an order (validates stock, transactional). Optional `expectedTotal`: rejected with `409` if prices changed since the customer saw it |
+| POST | `/api/orders` | CUSTOMER | Place an order (validates stock, transactional). Optional `expectedTotal`: rejected with `409` if prices changed since the customer saw it. Optional `discountCode`: rejected with `400` if it does not apply |
+| POST | `/api/discount-codes/check` | Authenticated | `{ code, subtotal }` → `{ code, description, discountAmount }`, or `400` saying why it does not apply (rate-limited) |
 | GET | `/api/orders` / `/api/orders/{id}` | CUSTOMER | Own orders only (with tracking number and history) |
 | PUT | `/api/orders/{id}/received` | CUSTOMER | Confirm a delivered order arrived |
 | PUT | `/api/orders/{id}/not-received` | CUSTOMER | Report a delivered order as not received, within 14 days. Optional `{ note }` |
@@ -145,6 +150,8 @@ A token only identifies the user: on every request the server re-reads the accou
 | PUT | `/api/admin/orders/{id}/status` | ADMIN | Update order status: `{ status, trackingNumber?, note? }`; `trackingNumber` is required for `SHIPPED` |
 | PUT | `/api/admin/orders/{id}/issue/resolve` | ADMIN | Resolve a "not received" report: `{ resolution }` (shown to the customer) |
 | PUT | `/api/admin/orders/{id}/reship` | ADMIN | Send a reported-missing order again: `{ trackingNumber, note? }`; back to `SHIPPED`, report closed |
+| GET/POST | `/api/admin/discount-codes` | ADMIN | List codes newest first with their use counts / create one: `{ code, type: PERCENT|AMOUNT, value, minSubtotal?, expiresOn?, maxUses?, oncePerCustomer? (default true) }` |
+| PUT | `/api/admin/discount-codes/{id}/active` | ADMIN | `{ active }`: switch a code off or back on |
 | GET | `/api/admin/reviews` | ADMIN | Every review, newest first, with product and author |
 | PUT | `/api/admin/reviews/{id}/visibility` | ADMIN | `{ hidden }`: hide a review from the shop, or show it again |
 | POST | `/api/custom-prints` | CUSTOMER | Submit a custom print request (multipart: `file, material, color, quantity, notes`) |
@@ -241,7 +248,7 @@ Created by `DataSeeder` on first boot when `SEED_DEMO_DATA=true` (off by default
 
 ## Future Improvements
 
-Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, wishlists, coupons, shipping-carrier integration, multiple images per product, a production queue view, and a 3D product configurator.
+Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, wishlists, shipping-carrier integration, multiple images per product, a production queue view, and a 3D product configurator.
 
 ## Project Structure
 
