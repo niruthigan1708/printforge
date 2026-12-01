@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Circle, PackageCheck, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Circle, PackageCheck, RefreshCw, ShieldCheck } from 'lucide-react'
 import type { OrderEvent } from '../lib/types'
 import { ORDER_STATUS_LABELS } from './OrderTracker'
 
@@ -8,6 +8,7 @@ function describe(event: OrderEvent): string {
     case 'RECEIVED': return 'Customer confirmed the order arrived'
     case 'ISSUE_REPORTED': return 'Customer reported the order did not arrive'
     case 'ISSUE_RESOLVED': return 'Delivery problem resolved'
+    case 'RESHIPPED': return 'Order sent again'
     default: return event.status ? `Status changed to ${ORDER_STATUS_LABELS[event.status]}` : 'Status changed'
   }
 }
@@ -18,6 +19,7 @@ const ICONS = {
   RECEIVED: PackageCheck,
   ISSUE_REPORTED: AlertTriangle,
   ISSUE_RESOLVED: ShieldCheck,
+  RESHIPPED: RefreshCw,
 } as const
 
 /** Every recorded change to an order, oldest first. `showEmails` is for the admin view. */
@@ -28,7 +30,7 @@ export function OrderHistory({ events, showEmails = false }: { events: OrderEven
       {events.map((event, index) => {
         const Icon = ICONS[event.type]
         return (
-          <li key={index} className={`history-item history-${event.type.toLowerCase().replace('_', '-')}`}>
+          <li key={index} className={`history-item history-${event.type.toLowerCase().replaceAll('_', '-')}`}>
             <span className="history-icon"><Icon size={14} /></span>
             <div className="history-body">
               <div className="history-title">{describe(event)}</div>

@@ -21,16 +21,19 @@ export type Product = {
   imageVersion: string
   /** Bumped by every admin save or archive; sent back on update to detect concurrent edits. */
   editVersion: number
+  /** Mean of the visible review ratings (1-5); null when the product has no reviews. */
+  averageRating: number | null
+  reviewCount: number
 }
 
 /** The signed-in user. No token: the session is an httpOnly cookie page scripts cannot read. */
 export type AuthResponse = { id: number; name: string; email: string; role: Role }
 
-export type OrderItem = { name: string; quantity: number; unitPrice: number; subtotal: number }
+export type OrderItem = { productId: number; name: string; quantity: number; unitPrice: number; subtotal: number }
 
 export type OrderIssue = { reportedAt: string; note: string | null; resolvedAt: string | null; resolution: string | null; open: boolean }
 
-export type OrderEventType = 'PLACED' | 'STATUS_CHANGED' | 'RECEIVED' | 'ISSUE_REPORTED' | 'ISSUE_RESOLVED'
+export type OrderEventType = 'PLACED' | 'STATUS_CHANGED' | 'RECEIVED' | 'ISSUE_REPORTED' | 'ISSUE_RESOLVED' | 'RESHIPPED'
 
 /** One history entry. For customers, staff appear as "PrintForge studio" with no email. */
 export type OrderEvent = {
@@ -77,7 +80,35 @@ export type Order = {
   issue: OrderIssue | null
   /** Every recorded change, oldest first. */
   history: OrderEvent[]
+  /** The customer's rating of the whole order, once given. */
+  feedback: OrderFeedback | null
+  /** The customer may rate the order now: it has arrived and has not been rated. */
+  canGiveFeedback: boolean
+  /** Admin: the customer reported it missing, so it can be sent again with a new tracking number. */
+  canReship: boolean
 }
+
+export type OrderFeedback = { rating: number; comment: string | null; createdAt: string }
+
+/** A product review. In the shop the author is shortened to "Jane D." and has no email. */
+export type Review = {
+  id: number
+  productId: number
+  /** Admin view only. */
+  productName: string | null
+  rating: number
+  comment: string | null
+  authorName: string
+  /** Admin view only. */
+  authorEmail: string | null
+  /** Hidden by the studio: not shown in the shop or counted in the rating. */
+  hidden: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Whether the signed-in customer may review a product (they received it), and their review. */
+export type MyReview = { canReview: boolean; review: Review | null }
 
 export type CustomPrintRequest = {
   id: number
@@ -116,6 +147,11 @@ export type DashboardSummary = {
   deliveryIssues: number
   customRequests: number
   revenue: number
+  /** Average 1-5 order rating from customers; null until one is given. */
+  orderRating: number | null
+  orderRatings: number
+  /** Visible product reviews in the shop. */
+  productReviews: number
   recentOrders: Order[]
   recentCustomRequests: CustomPrintRequest[]
 }

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Clock, MapPin, PackageCheck, Truck, XCircle } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, PackageCheck, Star, Truck, XCircle } from 'lucide-react'
+import { OrderFeedback } from '../../../components/OrderFeedback'
 import { Header } from '../../../components/Header'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { OrderTracker } from '../../../components/OrderTracker'
@@ -68,6 +69,8 @@ function OrderDetail() {
     )
   }
 
+  const received = order.receipt === 'CONFIRMED' || order.receipt === 'AUTO'
+
   return (
     <main>
       <Header />
@@ -110,7 +113,7 @@ function OrderDetail() {
             <StatusBadge status={order.status} />
           </div>
 
-          <OrderTracker status={order.status} />
+          <OrderTracker status={order.status} problem={order.issue?.open ?? false} />
 
           {/* The server decides whether the order can still be cancelled (only while PENDING). */}
           {order.canCancel && (
@@ -124,6 +127,7 @@ function OrderDetail() {
           {cancelError && <div className="alert alert-error" style={{ marginTop: 16 }}>{cancelError}</div>}
 
           <DeliveryPanel order={order} onChange={setOrder} />
+          <OrderFeedback order={order} onChange={setOrder} />
         </div>
 
         {/* Order Details Grid */}
@@ -144,7 +148,15 @@ function OrderDetail() {
                   {order.items.map((item, index) => (
                     <tr key={index}>
                       <td>
-                        <b>{item.name}</b>
+                        <Link href={`/products/${item.productId}`} className="item-link"><b>{item.name}</b></Link>
+                        {/* Once the order has arrived, invite a review of each product. */}
+                        {received && (
+                          <div>
+                            <Link href={`/products/${item.productId}#reviews`} className="link-btn review-link">
+                              <Star size={12} /> Review this product
+                            </Link>
+                          </div>
+                        )}
                       </td>
                       <td style={{ fontFamily: 'var(--font-mono)' }}>{item.quantity}</td>
                       <td style={{ fontFamily: 'var(--font-mono)' }}>{money(item.unitPrice)}</td>

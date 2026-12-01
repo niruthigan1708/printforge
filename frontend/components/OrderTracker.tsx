@@ -1,5 +1,5 @@
 import { ORDER_STEPS, type OrderStatus } from '../lib/types'
-import { Check, XCircle, Clock, CheckCircle2, Cog, Package, Truck, Home } from 'lucide-react'
+import { AlertTriangle, Check, XCircle, Clock, CheckCircle2, Cog, Package, Truck, Home } from 'lucide-react'
 import type { CSSProperties } from 'react'
 
 const STEP_ICONS: Record<OrderStatus, typeof Clock> = {
@@ -23,7 +23,12 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   CANCELLED: 'Cancelled',
 }
 
-export function OrderTracker({ status }: { status: OrderStatus }) {
+/**
+ * The order's progress. With `problem` (the customer reported a delivered order as not received)
+ * the last step becomes a warning instead of a plain "Delivered", so the tracker never claims the
+ * order arrived while that is in question.
+ */
+export function OrderTracker({ status, problem = false }: { status: OrderStatus; problem?: boolean }) {
   if (status === 'CANCELLED') {
     return (
       <div
@@ -54,23 +59,24 @@ export function OrderTracker({ status }: { status: OrderStatus }) {
         {ORDER_STEPS.map((step, index) => {
           const isDone = index < currentIndex
           const isCurrent = index === currentIndex
-          const Icon = STEP_ICONS[step] || Clock
+          const isProblem = problem && isCurrent && step === 'DELIVERED'
+          const Icon = isProblem ? AlertTriangle : STEP_ICONS[step] || Clock
 
           return (
             <li
               key={step}
-              className={`tracker-step ${isDone ? 'done' : ''} ${isCurrent ? 'active done' : ''}`}
+              className={`tracker-step ${isDone ? 'done' : ''} ${isCurrent ? 'active done' : ''} ${isProblem ? 'problem' : ''}`}
               // Position in the sequence: the CSS fills the line and lights each dot in turn.
               style={{ '--i': index } as CSSProperties}
             >
               <span className="tracker-dot">
-                {isDone ? (
+                {isDone && !isProblem ? (
                   <Check size={14} />
                 ) : (
                   <Icon size={14} />
                 )}
               </span>
-              <span className="tracker-label">{ORDER_STATUS_LABELS[step]}</span>
+              <span className="tracker-label">{isProblem ? 'Not received' : ORDER_STATUS_LABELS[step]}</span>
             </li>
           )
         })}

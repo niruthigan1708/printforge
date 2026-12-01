@@ -71,7 +71,7 @@ export function DeliveryPanel({ order, onChange }: { order: Order; onChange: (or
         <p className="delivery-note"><PackageCheck size={15} /> You confirmed this order arrived on {dateTime(order.receivedAt)}.</p>
       )}
       {order.receipt === 'AUTO' && (
-        <p className="delivery-note"><PackageCheck size={15} /> Counted as received: no problem was reported within 14 days of delivery.</p>
+        <p className="delivery-note"><PackageCheck size={15} /> Counted as received: no problem was reported before the deadline.</p>
       )}
 
       {(order.canConfirmReceipt || order.canReportIssue) && (

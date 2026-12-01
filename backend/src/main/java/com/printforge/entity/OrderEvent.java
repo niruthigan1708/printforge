@@ -9,7 +9,7 @@ import java.time.Instant;
 /** One entry in an order's history: who did what, and when. */
 @Entity @Getter @Setter @NoArgsConstructor
 public class OrderEvent {
-  public enum Type { PLACED, STATUS_CHANGED, RECEIVED, ISSUE_REPORTED, ISSUE_RESOLVED }
+  public enum Type { PLACED, STATUS_CHANGED, RECEIVED, ISSUE_REPORTED, ISSUE_RESOLVED, RESHIPPED }
 
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
   @ManyToOne(optional = false, fetch = FetchType.LAZY) private Order order;

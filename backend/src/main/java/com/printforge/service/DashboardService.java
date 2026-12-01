@@ -7,6 +7,7 @@ import com.printforge.entity.OrderStatus;
 import com.printforge.repository.CustomPrintRequestRepository;
 import com.printforge.repository.OrderRepository;
 import com.printforge.repository.ProductRepository;
+import com.printforge.repository.ProductReviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ public class DashboardService {
   private final ProductRepository products;
   private final OrderRepository orders;
   private final CustomPrintRequestRepository customPrints;
+  private final ProductReviewRepository reviews;
 
   @Transactional(readOnly = true)
   public DashboardResponse summary() {
@@ -30,6 +32,9 @@ public class DashboardService {
       orders.countByIssueReportedAtIsNotNullAndIssueResolvedAtIsNull(),
       customPrints.count(),
       orders.sumTotalAmountExcludingStatus(OrderStatus.CANCELLED),
+      orders.averageFeedbackRating(),
+      orders.countByFeedbackRatingIsNotNull(),
+      reviews.countByHiddenFalse(),
       orders.findTop5ByOrderByCreatedAtDesc().stream().map(OrderResponse::forAdmin).toList(),
       customPrints.findTop5ByOrderByCreatedAtDesc().stream().map(CustomPrintRequestResponse::from).toList());
   }

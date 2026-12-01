@@ -22,6 +22,21 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
   /** Orders with a non-delivery report the studio has not resolved yet. */
   long countByIssueReportedAtIsNotNullAndIssueResolvedAtIsNull();
+  Page<Order> findByIssueReportedAtIsNotNullAndIssueResolvedAtIsNull(Pageable pageable);
+  Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+
+  /** Average of the customers' 1-5 order ratings; null when none has been given. */
+  @Query("select avg(o.feedbackRating) from Order o where o.feedbackRating is not null")
+  Double averageFeedbackRating();
+
+  long countByFeedbackRatingIsNotNull();
+
+  /**
+   * The customer's delivered orders that contain the product; whether each counts as received
+   * (confirmed, or the window has passed) is decided in Java, see Order#countsAsReceived.
+   */
+  @Query("select distinct o from Order o join o.items i where o.customer = :customer and i.product.id = :productId and o.status = com.printforge.entity.OrderStatus.DELIVERED")
+  List<Order> findDeliveredContaining(@Param("customer") User customer, @Param("productId") Long productId);
 
   /** Sum of order totals excluding one status (used for revenue, which ignores cancelled orders). */
   @Query("select coalesce(sum(o.totalAmount), 0) from Order o where o.status <> :excluded")

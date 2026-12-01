@@ -24,4 +24,8 @@ public class OrderController {
   @PutMapping("/{id}/not-received") public OrderResponse notReceived(Authentication auth, @PathVariable Long id, @Valid @RequestBody(required = false) OrderIssueRequest request) {
     return service.reportIssue(auth.getName(), id, request == null ? null : request.note());
   }
+  /** Rates the whole order (1-5 stars, optional comment), once, after it has arrived. */
+  @PutMapping("/{id}/feedback") public OrderResponse feedback(Authentication auth, @PathVariable Long id, @Valid @RequestBody RatingRequest request) {
+    return service.giveFeedback(auth.getName(), id, request);
+  }
 }

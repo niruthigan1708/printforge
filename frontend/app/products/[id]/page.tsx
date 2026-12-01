@@ -11,6 +11,8 @@ import { api, ApiError, productImageUrl } from '../../../lib/api'
 import { money, type Product } from '../../../lib/types'
 import { placeholderImage } from '../../../lib/placeholder'
 import { flyToCart } from '../../../lib/fly-to-cart'
+import { ProductReviews } from '../../../components/ProductReviews'
+import { RatingSummary } from '../../../components/Stars'
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>()
@@ -145,7 +147,12 @@ export default function ProductDetailPage() {
           <div data-reveal style={{ display: 'flex', flexDirection: 'column' }}>
             <div className="eyebrow">{product.category} · In-House Design</div>
             <h1 style={{ fontSize: 'clamp(28px, 3.5vw, 42px)', margin: '8px 0 14px' }}>{product.name}</h1>
-            
+            {product.reviewCount > 0 && (
+              <a href="#reviews" className="detail-rating" aria-label={`Read the ${product.reviewCount} reviews`}>
+                <RatingSummary average={product.averageRating} count={product.reviewCount} size={15} />
+              </a>
+            )}
+
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
               <span className="price" style={{ fontSize: 26, color: 'var(--text-primary)' }}>
                 {money(product.price)}
@@ -246,6 +253,18 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </section>
+
+      <ProductReviews
+        productId={product.id}
+        average={product.averageRating}
+        count={product.reviewCount}
+        // Saving or deleting a review changes the average; refresh just the rating.
+        onRatingChange={() => {
+          api.get<Product>(`/products/${product.id}`)
+            .then(fresh => setProduct(current => (current ? { ...current, averageRating: fresh.averageRating, reviewCount: fresh.reviewCount } : current)))
+            .catch(() => {})
+        }}
+      />
 
       {/* Related Products Carousel */}
       {related.length > 0 && (

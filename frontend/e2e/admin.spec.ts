@@ -17,7 +17,7 @@ test('an admin can create, rename and delete a category', async ({ page }) => {
   await row.getByRole('button', { name: /Edit/ }).click()
   await page.getByLabel('Name', { exact: true }).last().fill(`${name} Renamed`)
   await page.getByRole('button', { name: /Save/ }).click()
-  await expect(page.getByRole('cell', { name: `${name} Renamed` })).toBeVisible()
+  await expect(page.getByRole('cell', { name: `${name} Renamed`, exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: `Delete ${name} Renamed` }).click()
   await expect(page.getByText(`Category "${name} Renamed" deleted.`)).toBeVisible()

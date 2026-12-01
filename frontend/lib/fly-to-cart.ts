@@ -46,12 +46,12 @@ export function flyToCart(image: HTMLImageElement | null | undefined) {
       { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - lift}px) scale(0.55)`, opacity: 1, offset: 0.55 },
       { transform: `translate(${dx}px, ${dy}px) scale(0.12)`, opacity: 0.4 },
     ],
-    { duration: 750, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
+    { duration: 450, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
   )
   flight.finished
     .then(() => cart.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(0.94)' }, { transform: 'scale(1)' }],
-      { duration: 420, easing: 'ease-out' },
+      { duration: 320, easing: 'ease-out' },
     ))
     .catch(() => { /* cancelled */ })
     .finally(() => flyer.remove())

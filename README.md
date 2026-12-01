@@ -12,21 +12,26 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Register / log in (JWT in an httpOnly cookie, BCrypt-hashed passwords)
 - Forgot password (emailed one-time link), account settings (name, change password)
 - Browse, search, filter, and sort the product catalogue
-- Product detail pages with related products
+- Product detail pages with related products, star ratings and customer reviews
+- Review a product (1–5 stars and a comment) once you have received it; edit or delete your review later
 - Cart with quantity controls, persisted locally
 - Motion: pages fade in on navigation, added products fly into the cart icon, product cards tilt towards the mouse, the hero shape floats and turns, and the order tracker fills step by step (all off with reduced motion)
 - Light and dark themes: follows the device setting, with a header toggle that is remembered (applied before the first paint, so pages never flash the wrong theme); switching to dark spreads a soft glow out of the moon button, and switching back gathers the dark back into the sun
 - Checkout with cash-on-delivery / demo payment, server-side stock validation
 - Order history with a visual status tracker (Placed → Confirmed → Printing → Ready → Shipped → Delivered), the tracking number, and a timeline of every change
-- Confirm a delivered order arrived, or report within 14 days that it did not
+- Confirm a delivered order arrived, or report within 14 days that it did not (the tracker then shows "Not received" instead of "Delivered")
+- Rate a whole order (1–5 stars) once it has arrived
+- Email updates when an order ships, is delivered, is sent again, or a delivery problem is resolved
 - Upload a custom 3D model (STL / 3MF / OBJ, up to 20MB) with material, color, quantity, and notes
 - View custom print request status, accept or reject an admin quote
 
 **Admin**
-- Dashboard with key stats (products, orders, pending orders, open delivery problems, custom requests, revenue) and recent activity
+- Dashboard with key stats (products, orders, pending orders, open delivery problems, custom requests, revenue, average order rating, product reviews) and recent activity
 - Full product CRUD with stock and category management, plus a real photo upload per product
 - Category CRUD (delete blocked while products still reference it)
-- Order list and status management; shipping requires a tracking number, and each order page shows its full history (who changed what, when) and lets staff resolve "not received" reports
+- Order list with a filter (delivery problems or any status), each order's receipt state and rating, and a View button for its detail page
+- Order status management; shipping requires a tracking number, and each order page shows its full history (who changed what, when), the customer's rating, and lets staff resolve a "not received" report or send the order again with a new tracking number
+- Review moderation: hide or restore any product review
 - Custom print request review: download the uploaded file, send a quote, update production status
 
 ## Screenshots
@@ -72,8 +77,9 @@ The backend never exposes JPA entities over HTTP — every endpoint returns a DT
 | `users` | `id, name, email (unique), password (BCrypt), role, created_at` |
 | `category` | `id, name (unique), description` |
 | `product` | `id, name, description, price, stock_quantity, material, color, image_url, category_id, active, created_at, updated_at` |
-| `customer_orders` | `id, order_number (PF-1001…), customer_id, subtotal, delivery_fee, total_amount, status, shipping_*, tracking_number, delivered_at, received_at, issue_reported_at, issue_note, issue_resolved_at, issue_resolution, created_at, updated_at` |
-| `order_event` | `id, order_id, event_type (PLACED, STATUS_CHANGED, RECEIVED, ISSUE_REPORTED, ISSUE_RESOLVED), status, actor_name, actor_email, actor_role, note, created_at` (order history) |
+| `customer_orders` | `id, order_number (PF-1001…), customer_id, subtotal, delivery_fee, total_amount, status, shipping_*, tracking_number, delivered_at, received_at, issue_reported_at, issue_note, issue_resolved_at, issue_resolution, feedback_rating, feedback_comment, feedback_at, created_at, updated_at` |
+| `order_event` | `id, order_id, event_type (PLACED, STATUS_CHANGED, RECEIVED, ISSUE_REPORTED, ISSUE_RESOLVED, RESHIPPED), status, actor_name, actor_email, actor_role, note, created_at` (order history) |
+| `product_review` | `id, product_id, customer_id, rating (1–5), comment, hidden, created_at, updated_at` — one per customer per product |
 | `order_item` | `id, order_id, product_id, product_name, quantity, unit_price, subtotal` — product name/price are snapshotted so past orders stay correct if a product changes later |
 | `custom_print_request` | `id, request_number (CR-1001…), customer_id, file_name, file_path, file_type, material, color, quantity, notes, status, admin_quote, admin_notes, created_at, updated_at` |
 
@@ -83,7 +89,11 @@ Relationships: one customer → many orders and many custom print requests; one 
 
 **Order status:** `PENDING → CONFIRMED → PRINTING → READY → SHIPPED → DELIVERED`, or `CANCELLED`. Orders only move forward and production steps may be skipped, but `SHIPPED` needs a tracking number and `DELIVERED` can only follow `SHIPPED`, so an order is never marked delivered without a shipment. Orders can be cancelled until they ship; cancelling returns the items to stock. `DELIVERED` and `CANCELLED` are final. Every change is recorded with who made it (customers see staff as "PrintForge studio").
 
-**After delivery:** the customer can confirm the order arrived, or within 14 days report that it did not. A report shows on the admin dashboard and orders list until staff resolve it with an explanation the customer sees. A delivered order with no confirmation and no open report counts as received once the 14 days pass.
+**After delivery:** the customer can confirm the order arrived, or within 14 days report that it did not. A report shows on the admin dashboard and orders list until staff resolve it with an explanation the customer sees. A delivered order with no confirmation and no open report counts as received once the 14 days pass. If the parcel is lost, staff can **send it again** with a new tracking number: the order goes back to `SHIPPED`, the report is closed, and marking it delivered again starts a fresh 14 days. If staff resolve a report without re-sending it, the customer always gets at least 7 more days to confirm or report again, even if the original 14 days have run out.
+
+**Reviews and feedback:** once an order has arrived (confirmed, or counted as received), the customer can rate the order once and review each product in it, one review per product, editable later. The shop shows reviewers by first name and last initial. Hidden reviews are kept but left out of the shop and the product's rating.
+
+**Order emails** are sent only after the change is saved. Without SMTP (`MAIL_HOST` unset) they are written to the API log instead.
 
 **Custom print status:** `SUBMITTED → UNDER_REVIEW → QUOTED → ACCEPTED → IN_PRODUCTION → COMPLETED`, or `REJECTED` / `CANCELLED`. `QUOTED` is reached only by sending a quote (which can be revised until the customer answers); `ACCEPTED` / `REJECTED` are set only by the customer; admins drive the remaining steps and can cancel until completion. `REJECTED`, `COMPLETED` and `CANCELLED` are final.
 
@@ -127,12 +137,19 @@ A token only identifies the user: on every request the server re-reads the accou
 | GET | `/api/orders` / `/api/orders/{id}` | CUSTOMER | Own orders only (with tracking number and history) |
 | PUT | `/api/orders/{id}/received` | CUSTOMER | Confirm a delivered order arrived |
 | PUT | `/api/orders/{id}/not-received` | CUSTOMER | Report a delivered order as not received, within 14 days. Optional `{ note }` |
-| GET | `/api/admin/orders` / `/api/admin/orders/{id}` | ADMIN | All orders / one order, with staff names in the history |
+| PUT | `/api/orders/{id}/feedback` | CUSTOMER | Rate an order that has arrived, once: `{ rating: 1–5, comment? }` |
+| GET | `/api/products/{id}/reviews` | Public | Visible reviews, newest first (`?page=&size=`) |
+| GET | `/api/products/{id}/reviews/mine` | Public | `{ canReview, review }` for the signed-in customer (`canReview` is false when signed out) |
+| PUT/DELETE | `/api/products/{id}/reviews/mine` | Authenticated | Write or replace / delete your review: `{ rating: 1–5, comment? }`; only after receiving the product |
+| GET | `/api/admin/orders` / `/api/admin/orders/{id}` | ADMIN | All orders / one order, with staff names in the history. `?filter=PROBLEMS` (open "not received" reports) or `?filter=<status>` |
 | PUT | `/api/admin/orders/{id}/status` | ADMIN | Update order status: `{ status, trackingNumber?, note? }`; `trackingNumber` is required for `SHIPPED` |
 | PUT | `/api/admin/orders/{id}/issue/resolve` | ADMIN | Resolve a "not received" report: `{ resolution }` (shown to the customer) |
+| PUT | `/api/admin/orders/{id}/reship` | ADMIN | Send a reported-missing order again: `{ trackingNumber, note? }`; back to `SHIPPED`, report closed |
+| GET | `/api/admin/reviews` | ADMIN | Every review, newest first, with product and author |
+| PUT | `/api/admin/reviews/{id}/visibility` | ADMIN | `{ hidden }`: hide a review from the shop, or show it again |
 | POST | `/api/custom-prints` | CUSTOMER | Submit a custom print request (multipart: `file, material, color, quantity, notes`) |
 | GET | `/api/custom-prints` / `/{id}` | CUSTOMER | Own requests only |
-| PUT | `/api/custom-prints/{id}/accept` | `/reject` | CUSTOMER | Respond to a quote. Accept takes an optional `{ expectedQuote }`: rejected with `409` if the studio revised the quote since the customer saw it (the storefront always sends it) || `/reject` | CUSTOMER | Respond to a quote |
+| PUT | `/api/custom-prints/{id}/accept` / `/reject` | CUSTOMER | Respond to a quote. Accept takes an optional `{ expectedQuote }`: rejected with `409` if the studio revised the quote since the customer saw it (the storefront always sends it) |
 | GET | `/api/admin/custom-prints` / `/{id}` | ADMIN | All requests |
 | GET | `/api/admin/custom-prints/{id}/file` | ADMIN | Download the uploaded model |
 | PUT | `/api/admin/custom-prints/{id}/quote` | ADMIN | Send a quote (`amount, notes`) |
@@ -183,7 +200,7 @@ The demo product photos live in `backend/src/main/resources/seed/product-images/
 
 **Lint and type-check the frontend:** `cd frontend && npm run lint && npm run typecheck`.
 
-**End-to-end tests:** `frontend/e2e` holds Playwright tests that drive real user journeys in Google Chrome (buying and cancelling an order, shipping and delivering one with a "not received" report and confirmation, custom print upload → quote → acceptance, category management, registration, account settings, password reset, the cookie/CSP security guarantees, that every page fits a 360px phone screen, and the light/dark theme toggle). They **create accounts and orders and change passwords**, so run them only against a disposable stack: an empty database, the API started with `SEED_DEMO_DATA=true` and the frontend built and started. Then `cd frontend && E2E_DISPOSABLE=1 npm run e2e` (the suite refuses to run without that flag). Password reset links are read from Mailpit when `MAILPIT_URL` is set (as in CI), or from the API's log via `BACKEND_LOG=<path to the log>` when SMTP is not configured. `E2E_BASE_URL` / `E2E_API_URL` override the default `localhost:3000` / `localhost:8080/api`.
+**End-to-end tests:** `frontend/e2e` holds Playwright tests that drive real user journeys in Google Chrome (buying and cancelling an order, shipping and delivering one with a "not received" report and confirmation, sending a lost order again then rating it and reviewing and moderating its product, custom print upload → quote → acceptance, category management, registration, account settings, password reset, the cookie/CSP security guarantees, that every page fits a 360px phone screen, and the light/dark theme toggle). They **create accounts and orders and change passwords**, so run them only against a disposable stack: an empty database, the API started with `SEED_DEMO_DATA=true` and the frontend built and started. Then `cd frontend && E2E_DISPOSABLE=1 npm run e2e` (the suite refuses to run without that flag). Password reset links are read from Mailpit when `MAILPIT_URL` is set (as in CI), or from the API's log via `BACKEND_LOG=<path to the log>` when SMTP is not configured. `E2E_BASE_URL` / `E2E_API_URL` override the default `localhost:3000` / `localhost:8080/api`.
 
 **Continuous integration:** `.github/workflows/ci.yml` runs on every push to `main` and every pull request: the backend suite on H2 and again on PostgreSQL 18; frontend lint, type-check and production build; and the end-to-end suite against a full stack (PostgreSQL, the API, the frontend and a Mailpit SMTP server), uploading the Playwright report and logs if it fails.
 
@@ -241,7 +258,7 @@ PrintForge/
 │   └── src/test/java/    JUnit + MockMvc tests
 ├── frontend/
 │   ├── app/               Next.js App Router pages (customer + /admin)
-│   ├── components/        Header, ProductCard, StatusBadge, OrderTracker, OrderHistory, DeliveryPanel, admin forms
+│   ├── components/        Header, ProductCard, StatusBadge, OrderTracker, OrderHistory, DeliveryPanel, OrderFeedback, ProductReviews, Stars, admin forms
 │   └── lib/                api client, auth/cart context, types, route guards
 ├── screenshots/
 └── .env.example

@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Box, ShoppingBag, Clock, Layers, DollarSign, ArrowRight, TrendingUp, AlertTriangle } from 'lucide-react'
+import { Box, ShoppingBag, Clock, Layers, DollarSign, ArrowRight, TrendingUp, AlertTriangle, MessageSquare, Smile } from 'lucide-react'
 import { StatusBadge } from '../../components/StatusBadge'
+import { Stars } from '../../components/Stars'
 import { api, ApiError } from '../../lib/api'
 import { money, type DashboardSummary } from '../../lib/types'
 
@@ -87,6 +88,27 @@ export default function AdminDashboardPage() {
             {money(summary.revenue)}
           </div>
         </div>
+
+        <div className="stat-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="stat-label">Order Rating</span>
+            <Smile size={16} color="var(--accent-amber)" />
+          </div>
+          <div className="stat-value">{summary.orderRating == null ? '—' : summary.orderRating.toFixed(1)}</div>
+          <div className="stat-sub">
+            {summary.orderRating != null && <Stars value={summary.orderRating} size={11} />}{' '}
+            {summary.orderRatings} rating{summary.orderRatings === 1 ? '' : 's'}
+          </div>
+        </div>
+
+        <Link href="/admin/reviews" className="stat-card stat-card-link">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="stat-label">Product Reviews</span>
+            <MessageSquare size={16} color="var(--accent-blue)" />
+          </div>
+          <div className="stat-value">{summary.productReviews}</div>
+          <div className="stat-sub">Moderate reviews <ArrowRight size={11} /></div>
+        </Link>
       </div>
 
       {/* Recent Orders Section */}

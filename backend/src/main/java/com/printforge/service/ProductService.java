@@ -4,11 +4,15 @@ import com.printforge.dto.ProductDeleteResponse;
 import com.printforge.dto.PageResponse;
 import com.printforge.dto.ProductRequest;
 import com.printforge.dto.ProductResponse;
+import com.printforge.dto.RatingSummary;
 import com.printforge.entity.Category;
 import com.printforge.entity.Product;
 import com.printforge.repository.CategoryRepository;
 import com.printforge.repository.OrderItemRepository;
 import com.printforge.repository.ProductRepository;
+import com.printforge.repository.ProductReviewRepository;
+import java.util.HashMap;
+import java.util.Map;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -25,6 +29,7 @@ public class ProductService {
   private final CategoryRepository categories;
   private final ProductImageService productImages;
   private final OrderItemRepository orderItems;
+  private final ProductReviewRepository reviews;
 
   public List<ProductResponse> find(String search, String category) {
     boolean hasSearch = search != null && !search.isBlank();
@@ -34,7 +39,17 @@ public class ProductService {
     else if (hasSearch) result = products.findByActiveTrueAndNameContainingIgnoreCaseOrderByCreatedAtDesc(search.trim());
     else if (hasCategory) result = products.findByActiveTrueAndCategory_NameIgnoreCaseOrderByCreatedAtDesc(category.trim());
     else result = products.findByActiveTrueOrderByCreatedAtDesc();
-    return result.stream().map(ProductResponse::from).toList();
+    return withRatings(result);
+  }
+
+  /** Shop views show each product's star rating; one grouped query covers the whole list. */
+  private List<ProductResponse> withRatings(List<Product> list) {
+    if (list.isEmpty()) return List.of();
+    Map<Long, RatingSummary> ratings = new HashMap<>();
+    for (Object[] row : reviews.ratingSummaries(list.stream().map(Product::getId).toList())) {
+      ratings.put((Long) row[0], new RatingSummary(((Number) row[1]).doubleValue(), ((Number) row[2]).longValue()));
+    }
+    return list.stream().map(product -> ProductResponse.from(product, ratings.getOrDefault(product.getId(), RatingSummary.NONE))).toList();
   }
 
   private static final int MAX_IDS_PER_LOOKUP = 100;
@@ -42,12 +57,13 @@ public class ProductService {
   /** Active products among {@code ids}; missing or inactive ones are simply absent from the result. */
   public List<ProductResponse> findActiveByIds(List<Long> ids) {
     if (ids.size() > MAX_IDS_PER_LOOKUP) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At most " + MAX_IDS_PER_LOOKUP + " product ids can be requested at once");
-    return products.findAllById(ids).stream().filter(Product::isActive).map(ProductResponse::from).toList();
+    return withRatings(products.findAllById(ids).stream().filter(Product::isActive).toList());
   }
 
   /** Public lookup: archived/inactive products are hidden, exactly as in the catalogue listing. */
   public ProductResponse findActiveById(Long id) {
-    return products.findById(id).filter(Product::isActive).map(ProductResponse::from).orElseThrow(() -> new EntityNotFoundException("Product not found"));
+    Product product = products.findById(id).filter(Product::isActive).orElseThrow(() -> new EntityNotFoundException("Product not found"));
+    return withRatings(List.of(product)).get(0);
   }
 
   /** Admin lookup: includes inactive products so they can still be edited or reactivated. */

@@ -2,11 +2,33 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Eye } from 'lucide-react'
 import { StatusBadge } from '../../../components/StatusBadge'
+import { Stars } from '../../../components/Stars'
 import { api, ApiError } from '../../../lib/api'
 import { money, type Order, type OrderStatus, type Page } from '../../../lib/types'
 import { Pagination } from '../../../components/Pagination'
+
+type Filter = '' | 'PROBLEMS' | OrderStatus
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: '', label: 'All orders' },
+  { value: 'PROBLEMS', label: 'Delivery problems' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'PRINTING', label: 'Printing' },
+  { value: 'READY', label: 'Ready' },
+  { value: 'SHIPPED', label: 'Shipped' },
+  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
+/** What a delivered order's customer has said (or not) about receiving it. */
+const RECEIPT_LABELS = {
+  AWAITING: 'Awaiting customer',
+  CONFIRMED: 'Received',
+  AUTO: 'Received (auto)',
+} as const
 
 
 export default function AdminOrdersPage() {
@@ -17,20 +39,26 @@ export default function AdminOrdersPage() {
 
   const [pageNumber, setPageNumber] = useState(0)
   const [pageInfo, setPageInfo] = useState<Page<Order> | null>(null)
+  const [filter, setFilter] = useState<Filter>('')
 
-  // Loading is derived from which page last finished, so the effect never sets it synchronously.
-  const [finishedPage, setFinishedPage] = useState<number | null>(null)
-  const loading = finishedPage !== pageNumber
+  // Loading is derived from which query last finished, so the effect never sets it synchronously.
+  const query = `filter=${filter}&page=${pageNumber}&size=20`
+  const [finishedQuery, setFinishedQuery] = useState<string | null>(null)
+  const loading = finishedQuery !== query
 
   useEffect(() => {
     let stale = false
-    const page = pageNumber
-    api.get<Page<Order>>(`/admin/orders?page=${page}&size=20`)
+    api.get<Page<Order>>(`/admin/orders?${query}`)
       .then(result => { if (!stale) { setPageInfo(result); setOrders(result.content) } })
       .catch(err => { if (!stale) setError(err instanceof ApiError ? err.message : 'Could not load orders.') })
-      .finally(() => { if (!stale) setFinishedPage(page) })
+      .finally(() => { if (!stale) setFinishedQuery(query) })
     return () => { stale = true }
-  }, [pageNumber])
+  }, [query])
+
+  function changeFilter(next: Filter) {
+    setFilter(next)
+    setPageNumber(0)
+  }
 
   async function updateStatus(order: Order, status: OrderStatus) {
     // Orders only move forward, so a mistaken change cannot be reverted.
@@ -61,9 +89,17 @@ export default function AdminOrdersPage() {
 
   return (
     <>
-      <div style={{ marginBottom: 28 }}>
-        <div className="eyebrow">Studio Production Line</div>
-        <h1 className="admin-title" style={{ margin: 0 }}>Orders Management</h1>
+      <div style={{ marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
+        <div>
+          <div className="eyebrow">Studio Production Line</div>
+          <h1 className="admin-title" style={{ margin: 0 }}>Orders Management</h1>
+        </div>
+        <label className="order-filter">
+          Show
+          <select className="status-select" value={filter} onChange={e => changeFilter(e.target.value as Filter)} aria-label="Filter orders">
+            {FILTERS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
       </div>
 
       {notice && <div className="alert alert-success">{notice}</div>}
@@ -115,11 +151,19 @@ export default function AdminOrdersPage() {
                   </td>
                   <td>
                     <StatusBadge status={order.status} />
-                    {order.issue?.open && (
+                    {order.issue?.open ? (
                       <div><span className="issue-flag"><AlertTriangle size={11} /> Not received</span></div>
+                    ) : order.receipt && (
+                      <div className="receipt-state">{RECEIPT_LABELS[order.receipt]}</div>
+                    )}
+                    {order.feedback && (
+                      <div className="receipt-state" title={`Customer rated this order ${order.feedback.rating} of 5`}>
+                        <Stars value={order.feedback.rating} size={10} />
+                      </div>
                     )}
                   </td>
                   <td>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <select
                       className="status-select"
                       value={order.status}
@@ -134,13 +178,17 @@ export default function AdminOrdersPage() {
                         </option>
                       ))}
                     </select>
+                    <Link href={`/admin/orders/${order.id}`} className="btn secondary btn-sm" aria-label={`View order ${order.orderNumber}`}>
+                      <Eye size={14} /> View
+                    </Link>
+                    </div>
                   </td>
                 </tr>
               ))}
               {orders.length === 0 && (
                 <tr>
                   <td colSpan={6} style={{ textAlign: 'center', padding: '36px' }}>
-                    No orders in database.
+                    {filter ? 'No orders match this filter.' : 'No orders in database.'}
                   </td>
                 </tr>
               )}

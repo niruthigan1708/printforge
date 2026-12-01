@@ -3,8 +3,9 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, PackageCheck, Send, ShieldCheck, Truck } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, PackageCheck, RefreshCw, Send, ShieldCheck, Truck } from 'lucide-react'
 import { StatusBadge } from '../../../../components/StatusBadge'
+import { Stars } from '../../../../components/Stars'
 import { OrderHistory } from '../../../../components/OrderHistory'
 import { api, ApiError } from '../../../../lib/api'
 import { money, type Order, type OrderStatus } from '../../../../lib/types'
@@ -21,6 +22,8 @@ export default function AdminOrderDetailPage() {
   const [trackingNumber, setTrackingNumber] = useState('')
   const [note, setNote] = useState('')
   const [resolution, setResolution] = useState('')
+  const [reshipTracking, setReshipTracking] = useState('')
+  const [reshipNote, setReshipNote] = useState('')
 
   useEffect(() => {
     api.get<Order>(`/admin/orders/${params.id}`)
@@ -71,6 +74,24 @@ export default function AdminOrderDetailPage() {
       done(updated, 'Delivery problem marked as resolved')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not resolve this problem.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function reship(event: FormEvent) {
+    event.preventDefault()
+    if (!order) return
+    if (!confirm(`Send order ${order.orderNumber} again with tracking number ${reshipTracking.trim()}? It goes back to Shipped and the customer's report is closed.`)) return
+    setBusy(true)
+    setError('')
+    try {
+      const updated = await api.put<Order>(`/admin/orders/${order.id}/reship`, { trackingNumber: reshipTracking, note: reshipNote })
+      setReshipTracking('')
+      setReshipNote('')
+      done(updated, `Order ${updated.orderNumber} sent again`)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not send this order again.')
     } finally {
       setBusy(false)
     }
@@ -129,6 +150,31 @@ export default function AdminOrderDetailPage() {
               <ShieldCheck size={15} /> {busy ? 'Saving…' : 'Mark as resolved'}
             </button>
           </form>
+
+          {/* Or, if the parcel is lost: ship it again. Delivering it again restarts the customer's window. */}
+          {order.canReship && (
+            <form onSubmit={reship} className="reship-form">
+              <h4 style={{ fontSize: 15, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <RefreshCw size={15} /> Or send it again
+              </h4>
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                The order goes back to Shipped with the new tracking number and the report is closed. Mark it delivered again when it arrives.
+              </p>
+              <div className="form-grid-2">
+                <label>
+                  New tracking number
+                  <input required maxLength={100} value={reshipTracking} onChange={e => setReshipTracking(e.target.value)} placeholder="e.g. LK987654321" />
+                </label>
+                <label>
+                  Message to the customer (optional)
+                  <input maxLength={2000} value={reshipNote} onChange={e => setReshipNote(e.target.value)} placeholder="e.g. Sorry, the courier lost the first parcel." />
+                </label>
+              </div>
+              <button className="btn secondary" type="submit" disabled={busy || !reshipTracking.trim()} style={{ width: 'max-content' }}>
+                <Truck size={15} /> {busy ? 'Saving…' : 'Send again'}
+              </button>
+            </form>
+          )}
         </div>
       )}
 
@@ -144,7 +190,7 @@ export default function AdminOrderDetailPage() {
           <p className="delivery-note" style={{ marginTop: 0, marginBottom: 14 }}>
             <PackageCheck size={15} />
             {order.receipt === 'CONFIRMED' && order.receivedAt && <>The customer confirmed receipt on {dateTime(order.receivedAt)}.</>}
-            {order.receipt === 'AUTO' && <>Counted as received: no problem reported within 14 days of delivery.</>}
+            {order.receipt === 'AUTO' && <>Counted as received: no problem reported before the deadline.</>}
             {order.receipt === 'AWAITING' && order.receiptDeadline && <>Waiting for the customer. They can report a problem until {dateTime(order.receiptDeadline)}.</>}
           </p>
         )}
@@ -224,6 +270,18 @@ export default function AdminOrderDetailPage() {
           </table>
         </div>
       </div>
+
+      {order.feedback && (
+        <div className="form-card" style={{ marginBottom: 28, maxWidth: 'none' }}>
+          <h3 style={{ fontSize: 18, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
+            Customer Feedback <Stars value={order.feedback.rating} size={16} />
+          </h3>
+          <p style={{ fontSize: 14, margin: 0, color: order.feedback.comment ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+            {order.feedback.comment ? <>&ldquo;{order.feedback.comment}&rdquo;</> : 'No comment.'}
+          </p>
+          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '6px 0 0' }}>{order.feedback.rating} of 5 · {dateTime(order.feedback.createdAt)}</p>
+        </div>
+      )}
 
       {/* History, with the staff member behind each change */}
       <div className="form-card" style={{ maxWidth: 'none' }}>

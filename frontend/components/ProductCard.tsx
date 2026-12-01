@@ -7,9 +7,10 @@ import { money, type Product } from '../lib/types'
 import { placeholderImage } from '../lib/placeholder'
 import { productImageUrl } from '../lib/api'
 import { flyToCart } from '../lib/fly-to-cart'
+import { RatingSummary } from './Stars'
 
 /** Strongest lean, in degrees, when the pointer is at the card's edge. */
-const MAX_TILT = 7
+const MAX_TILT = 12
 
 /**
  * Leans the card towards the pointer. Only for a real mouse or trackpad (touch has no hover) and
@@ -92,6 +93,8 @@ export function ProductCard({ product, onAdd }: { product: Product; onAdd: (prod
         <Link href={`/products/${product.id}`} className="product-name" title={product.name}>
           {product.name}
         </Link>
+
+        <RatingSummary average={product.averageRating} count={product.reviewCount} size={12} />
 
         <div style={{ margin: '6px 0 12px' }}>
           {outOfStock ? (

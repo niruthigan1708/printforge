@@ -31,7 +31,7 @@ test('an order is only delivered after shipping, and the customer can report and
 
   // The studio cannot jump straight to DELIVERED, and shipping needs a tracking number.
   await admin.goto('/admin/orders')
-  await admin.getByRole('link', { name: orderNumber }).click()
+  await admin.getByRole('link', { name: orderNumber, exact: true }).click()
   const status = admin.getByLabel('New status')
   await expect(status.locator('option', { hasText: 'DELIVERED' })).toHaveCount(0)
   await status.selectOption('SHIPPED')
@@ -55,7 +55,7 @@ test('an order is only delivered after shipping, and the customer can report and
   // The studio sees the report and resolves it.
   await admin.goto('/admin/orders')
   await expect(admin.getByRole('row', { name: new RegExp(orderNumber) }).getByText('Not received')).toBeVisible()
-  await admin.getByRole('link', { name: orderNumber }).click()
+  await admin.getByRole('link', { name: orderNumber, exact: true }).click()
   await expect(admin.getByText('No parcel and no call from the courier.').first()).toBeVisible()
   await admin.getByLabel(/Resolution/).fill('The courier re-delivered it this morning.')
   await admin.getByRole('button', { name: 'Mark as resolved' }).click()

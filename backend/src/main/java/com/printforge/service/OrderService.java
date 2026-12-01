@@ -5,6 +5,7 @@ import com.printforge.dto.*;
 import com.printforge.entity.*;
 import com.printforge.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,10 @@ import java.util.UUID;
 @Service @RequiredArgsConstructor
 public class OrderService {
   private final OrderRepository orders; private final UserRepository users; private final ProductRepository products; private final ShopSettings shopSettings;
+  private final ApplicationEventPublisher events;
+
+  /** Admin order list filters: every order, those with an open delivery problem, or one status. */
+  public static final String FILTER_PROBLEMS = "PROBLEMS";
 
   @Transactional public OrderResponse create(String email, CreateOrderRequest request) {
     User customer = users.findByEmailIgnoreCase(email).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
@@ -67,8 +72,23 @@ public class OrderService {
   @Transactional(readOnly = true)
   public OrderResponse getMine(String email, Long id) { User user = users.findByEmailIgnoreCase(email).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found")); return OrderResponse.from(orders.findByIdAndCustomer(id, user).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"))); }
 
+  /**
+   * The admin order list. {@code filter} is null or blank for every order, {@link #FILTER_PROBLEMS}
+   * for orders whose customer reported them missing and that the studio has not resolved, or an
+   * order status name.
+   */
   @Transactional(readOnly = true)
-  public PageResponse<OrderResponse> all(Pageable pageable) { return PageResponse.from(orders.findAll(pageable), OrderResponse::forAdmin); }
+  public PageResponse<OrderResponse> all(String filter, Pageable pageable) {
+    if (filter == null || filter.isBlank()) return PageResponse.from(orders.findAll(pageable), OrderResponse::forAdmin);
+    if (filter.equalsIgnoreCase(FILTER_PROBLEMS)) return PageResponse.from(orders.findByIssueReportedAtIsNotNullAndIssueResolvedAtIsNull(pageable), OrderResponse::forAdmin);
+    OrderStatus status;
+    try {
+      status = OrderStatus.valueOf(filter.trim().toUpperCase(java.util.Locale.ROOT));
+    } catch (IllegalArgumentException e) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown order filter: " + filter);
+    }
+    return PageResponse.from(orders.findByStatus(status, pageable), OrderResponse::forAdmin);
+  }
 
   @Transactional(readOnly = true)
   public OrderResponse get(Long id) { return OrderResponse.forAdmin(orders.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"))); }
@@ -145,7 +165,50 @@ public class OrderService {
     order.setIssueResolution(resolution.strip());
     order.setUpdatedAt(now);
     order.record(OrderEvent.Type.ISSUE_RESOLVED, actor(adminEmail), resolution.strip());
+    events.publishEvent(OrderNotification.of(OrderNotification.Kind.ISSUE_RESOLVED, order, resolution.strip()));
     return OrderResponse.forAdmin(order);
+  }
+
+  /**
+   * Sends a delivered order again because the customer reported it never arrived: it goes back to
+   * SHIPPED with the new tracking number and the report is closed. Marking it DELIVERED again
+   * later starts a fresh 14-day window for the customer to confirm or report.
+   */
+  @Transactional
+  public OrderResponse reship(String adminEmail, Long id, ReshipRequest request) {
+    Order order = orders.findByIdForUpdate(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+    if (!order.canReship()) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Only a delivered order the customer reported as not received can be sent again");
+    }
+    String tracking = request.trackingNumber().strip();
+    String note = blankToNull(request.note());
+    Instant now = Instant.now();
+    order.setIssueResolvedAt(now);
+    order.setIssueResolution(note == null ? "We sent your order again with tracking number " + tracking + "." : note);
+    order.setStatus(OrderStatus.SHIPPED);
+    order.setTrackingNumber(tracking);
+    order.setDeliveredAt(null);
+    order.setUpdatedAt(now);
+    String history = "New tracking number " + tracking + (note == null ? "" : ". " + note);
+    if (history.length() > com.printforge.dto.FieldLimits.LONG_TEXT) history = history.substring(0, com.printforge.dto.FieldLimits.LONG_TEXT);
+    order.record(OrderEvent.Type.RESHIPPED, actor(adminEmail), history);
+    events.publishEvent(OrderNotification.of(OrderNotification.Kind.RESHIPPED, order, tracking));
+    return OrderResponse.forAdmin(order);
+  }
+
+  /** The customer rates the whole order, once, after it has arrived. */
+  @Transactional
+  public OrderResponse giveFeedback(String email, Long id, RatingRequest request) {
+    Order order = lockMine(email, id);
+    Instant now = Instant.now();
+    if (order.getFeedbackRating() != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already rated this order");
+    if (!order.customerCanGiveFeedback(now)) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "You can rate this order once it has arrived. Please confirm you received it first.");
+    }
+    order.setFeedbackRating(request.rating());
+    order.setFeedbackComment(blankToNull(request.comment()));
+    order.setFeedbackAt(now);
+    return OrderResponse.from(order);
   }
 
   @Transactional
@@ -177,6 +240,8 @@ public class OrderService {
     if (status == OrderStatus.SHIPPED) note = note == null ? "Tracking number " + tracking : "Tracking number " + tracking + ". " + note;
     if (note != null && note.length() > com.printforge.dto.FieldLimits.LONG_TEXT) note = note.substring(0, com.printforge.dto.FieldLimits.LONG_TEXT);
     order.record(OrderEvent.Type.STATUS_CHANGED, actor(adminEmail), note);
+    if (status == OrderStatus.SHIPPED) events.publishEvent(OrderNotification.of(OrderNotification.Kind.SHIPPED, order, tracking));
+    if (status == OrderStatus.DELIVERED) events.publishEvent(OrderNotification.of(OrderNotification.Kind.DELIVERED, order, null));
     return OrderResponse.forAdmin(order);
   }
 
