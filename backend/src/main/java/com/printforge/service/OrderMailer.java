@@ -11,8 +11,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Emails customers when something happens to their order that they need to know about: it shipped,
- * it was delivered, it was sent again, or their delivery problem was resolved.
+ * Emails customers when something happens to their order that they need to know about: it was
+ * placed or cancelled, it shipped, it was delivered, it was sent again, or their delivery problem
+ * was resolved.
  *
  * <p>Listens for {@link OrderNotification}s only after the change has been committed, so a
  * customer is never told about a change that was then rolled back, and a mail failure never undoes
@@ -61,6 +62,8 @@ public class OrderMailer {
 
   static String subject(OrderNotification n) {
     return switch (n.kind()) {
+      case PLACED -> "We have received your PrintForge order " + n.orderNumber();
+      case CANCELLED, CANCELLED_BY_STUDIO -> "Your PrintForge order " + n.orderNumber() + " has been cancelled";
       case SHIPPED -> "Your PrintForge order " + n.orderNumber() + " is on its way";
       case DELIVERED -> "Your PrintForge order " + n.orderNumber() + " has been delivered";
       case RESHIPPED -> "We have sent your PrintForge order " + n.orderNumber() + " again";
@@ -71,6 +74,11 @@ public class OrderMailer {
   String body(OrderNotification n) {
     String link = frontendUrl + "/orders/" + n.orderId();
     String detail = switch (n.kind()) {
+      case PLACED -> "Thank you for your order! It is in the studio queue, and we will email you again when it ships.\n\n"
+        + "Order " + n.orderNumber() + ":\n" + n.detail();
+      case CANCELLED -> "Your order has been cancelled, as you asked. You will not be charged anything.";
+      case CANCELLED_BY_STUDIO -> "We are sorry: the studio has had to cancel your order. You will not be charged anything."
+        + (n.detail() == null ? " If you have any questions, please contact us." : "\n\nMessage from the studio:\n" + n.detail());
       case SHIPPED -> "Your order has been dispatched. Tracking number: " + n.detail() + ".";
       case DELIVERED -> "Your order has been marked as delivered. Please let us know whether it arrived:"
         + " you can confirm it, or tell us if it did not, from your order page within 14 days.";

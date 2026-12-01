@@ -2497,3 +2497,119 @@ html.theme-collapse::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .stagger-rows > tr { animation: none; }
 }
+
+/* ---------- Dashboard: sales chart and best sellers (components/admin/SalesChart.tsx) ---------- */
+.sales-section {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+@media (max-width: 1024px) {
+  .sales-section { grid-template-columns: 1fr; }
+}
+.sales-chart, .best-sellers {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 22px;
+  min-width: 0;
+}
+.sales-chart h3, .best-sellers h3 { margin: 0; font-size: 16px; }
+.sales-chart-sub { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+.sales-chart { display: flex; flex-direction: column; }
+.sales-plot {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  margin: 44px 0 0 34px; /* room for the tooltip above and the value labels on the left */
+}
+.sales-grid { position: absolute; inset: 0; pointer-events: none; }
+.sales-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--border-subtle);
+}
+.sales-gridline:last-child { border-top-style: solid; border-top-color: var(--border-medium); }
+.sales-gridline span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -7px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.sales-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+}
+/* Each slot is the full column, so the hover target is much bigger than a thin bar. */
+.sales-bar-slot {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 1px; /* the 2px gap between neighbouring bars */
+  border-radius: 4px 4px 0 0;
+}
+.sales-bar-slot.active { background: var(--bg-subtle); }
+.sales-bar {
+  width: 100%;
+  max-width: 14px;
+  background: var(--accent-primary);
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+  animation: salesBarGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 15ms);
+}
+.sales-bar-slot.active .sales-bar { background: var(--accent-primary-hover); }
+@keyframes salesBarGrow { from { transform: scaleY(0); } }
+.sales-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0 34px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.sales-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.sales-tooltip[data-edge="start"] { transform: translateX(-12px); }
+.sales-tooltip[data-edge="end"] { transform: translateX(calc(-100% + 12px)); }
+.sales-tooltip span { font-family: var(--font-mono); }
+.sales-tooltip-muted { color: var(--text-muted); }
+
+.best-sellers ol { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
+.best-seller-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.best-seller-name { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.best-seller-name:hover { color: var(--accent-primary); }
+.best-seller-units { font-family: var(--font-mono); font-weight: 700; color: var(--text-primary); }
+.best-seller-track { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--bg-subtle); overflow: hidden; }
+.best-seller-bar { height: 100%; border-radius: 3px; background: var(--accent-primary); transform-origin: left; animation: bestSellerGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes bestSellerGrow { from { transform: scaleX(0); } }
+.best-seller-revenue { margin-top: 4px; font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); }
+.best-sellers-empty { margin-top: 16px; font-size: 13px; color: var(--text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sales-bar, .best-seller-bar { animation: none; }
+}

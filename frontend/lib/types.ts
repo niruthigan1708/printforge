@@ -139,6 +139,11 @@ export type CustomPrintRequest = {
 /** One page of a server-paged list (admin orders, products, custom prints). `page` is zero-based. */
 export type Page<T> = { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
 
+/** One day of sales; cancelled orders are not counted. */
+export type DailySales = { date: string; orders: number; revenue: number }
+
+export type TopProduct = { productId: number; name: string; unitsSold: number; revenue: number }
+
 export type DashboardSummary = {
   totalProducts: number
   totalOrders: number
@@ -152,6 +157,10 @@ export type DashboardSummary = {
   orderRatings: number
   /** Visible product reviews in the shop. */
   productReviews: number
+  /** The last 30 days in the shop's time zone, oldest first, quiet days included. */
+  salesByDay: DailySales[]
+  /** Best sellers by units over the same 30 days. */
+  topProducts: TopProduct[]
   recentOrders: Order[]
   recentCustomRequests: CustomPrintRequest[]
 }

@@ -4,6 +4,7 @@ import com.printforge.entity.PasswordResetToken;
 import com.printforge.entity.User;
 import com.printforge.repository.PasswordResetTokenRepository;
 import com.printforge.repository.UserRepository;
+import com.printforge.security.SlidingWindowLimiter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,12 +17,8 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
 import java.util.Base64;
-import java.util.Deque;
 import java.util.HexFormat;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * "Forgot password": emails a one-time link that lets the user choose a new password.
@@ -49,7 +46,7 @@ public class PasswordResetService {
   private final PasswordResetMailer mailer;
   private final String frontendUrl;
   private final SecureRandom random = new SecureRandom();
-  private final Map<String, Deque<Instant>> recentRequests = new ConcurrentHashMap<>();
+  private final SlidingWindowLimiter requestLimiter = new SlidingWindowLimiter(REQUEST_WINDOW);
 
   public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens, PasswordEncoder encoder, PasswordResetMailer mailer,
                               @Value("${app.frontend-url:http://localhost:3000}") String frontendUrl) {
@@ -64,7 +61,7 @@ public class PasswordResetService {
   @Transactional
   public void requestReset(String email, String clientIp) {
     String normalized = email.trim().toLowerCase();
-    if (!allow("email:" + normalized, MAX_REQUESTS_PER_EMAIL) | !allow("ip:" + clientIp, MAX_REQUESTS_PER_IP)) {
+    if (!requestLimiter.tryAcquire("email:" + normalized, MAX_REQUESTS_PER_EMAIL) | !requestLimiter.tryAcquire("ip:" + clientIp, MAX_REQUESTS_PER_IP)) {
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many reset requests. Please wait a few minutes and try again.");
     }
     User user = users.findByEmailIgnoreCase(normalized).orElse(null);
@@ -97,23 +94,6 @@ public class PasswordResetService {
     user.setPassword(encoder.encode(newPassword));
     user.setTokenVersion(user.getTokenVersion() + 1);
     tokens.findByUserAndUsedAtIsNull(user).forEach(open -> open.setUsedAt(now));
-  }
-
-  /** Sliding-window limit; returns false once {@code limit} requests were made within the window. */
-  private boolean allow(String key, int limit) {
-    Instant now = Instant.now();
-    if (recentRequests.size() > 10_000) {
-      // Keep memory bounded under a spray of random addresses: drop keys with no recent requests.
-      recentRequests.entrySet().removeIf(entry -> { synchronized (entry.getValue()) {
-        return entry.getValue().isEmpty() || entry.getValue().peekLast().isBefore(now.minus(REQUEST_WINDOW)); } });
-    }
-    Deque<Instant> times = recentRequests.computeIfAbsent(key, k -> new ArrayDeque<>());
-    synchronized (times) {
-      while (!times.isEmpty() && times.peekFirst().isBefore(now.minus(REQUEST_WINDOW))) times.pollFirst();
-      if (times.size() >= limit) return false;
-      times.addLast(now);
-      return true;
-    }
   }
 
   static String hash(String token) {

@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,6 +44,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
   BigDecimal sumTotalAmountExcludingStatus(@Param("excluded") OrderStatus excluded);
 
   List<Order> findTop5ByOrderByCreatedAtDesc();
+
+  /** Placed-time and total of every order since a moment, except one status: rows of [createdAt, totalAmount]. */
+  @Query("select o.createdAt, o.totalAmount from Order o where o.createdAt >= :since and o.status <> :excluded")
+  List<Object[]> totalsSince(@Param("since") Instant since, @Param("excluded") OrderStatus excluded);
 
   /** Loads an order with a row-level write lock held until the transaction ends. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)

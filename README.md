@@ -21,12 +21,12 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Order history with a visual status tracker (Placed → Confirmed → Printing → Ready → Shipped → Delivered), the tracking number, and a timeline of every change
 - Confirm a delivered order arrived, or report within 14 days that it did not (the tracker then shows "Not received" instead of "Delivered")
 - Rate a whole order (1–5 stars) once it has arrived
-- Email updates when an order ships, is delivered, is sent again, or a delivery problem is resolved
+- Email updates when an order is placed (with a receipt) or cancelled, ships, is delivered, is sent again, or a delivery problem is resolved
 - Upload a custom 3D model (STL / 3MF / OBJ, up to 20MB) with material, color, quantity, and notes
 - View custom print request status, accept or reject an admin quote
 
 **Admin**
-- Dashboard with key stats (products, orders, pending orders, open delivery problems, custom requests, revenue, average order rating, product reviews) and recent activity
+- Dashboard with key stats (products, orders, pending orders, open delivery problems, custom requests, revenue, average order rating, product reviews), a 30-day revenue chart with hover details, the 5 best sellers, and recent activity
 - Full product CRUD with stock and category management, plus a real photo upload per product
 - Category CRUD (delete blocked while products still reference it)
 - Order list with a filter (delivery problems or any status), each order's receipt state and rating, and a View button for its detail page
@@ -154,7 +154,7 @@ A token only identifies the user: on every request the server re-reads the accou
 | GET | `/api/admin/custom-prints/{id}/file` | ADMIN | Download the uploaded model |
 | PUT | `/api/admin/custom-prints/{id}/quote` | ADMIN | Send a quote (`amount, notes`) |
 | PUT | `/api/admin/custom-prints/{id}/status` | ADMIN | Update production status |
-| GET | `/api/admin/dashboard` | ADMIN | Summary stats + recent activity |
+| GET | `/api/admin/dashboard` | ADMIN | Summary stats, revenue per day for 30 days, best sellers, recent activity |
 
 Errors are returned as consistent JSON: `{ "message", "status", "timestamp" }` (validation errors also include a per-field `errors` map). Stack traces are never exposed to clients.
 
@@ -222,6 +222,8 @@ See [`.env.example`](.env.example). The backend loads `backend/.env` automatical
 | `DELIVERY_FEE` | backend | Flat delivery fee per order in Rs. (default `350`). The storefront reads it from `GET /api/shop/settings` |
 | `FREE_DELIVERY_THRESHOLD` | backend | Orders with a subtotal at or above this ship free (default `5000`); `0` switches free delivery off |
 | `MAX_FAILED_LOGINS_PER_ACCOUNT`, `MAX_FAILED_LOGINS_PER_IP`, `LOGIN_LOCKOUT_WINDOW` | backend | Login throttling (defaults `5`, `20`, `15m`): after that many failed logins within the window, further attempts get `429` with `Retry-After` |
+| `MAX_REGISTRATIONS_PER_IP` | backend | New accounts allowed per IP address per hour (default `10`); more get `429` |
+| `SHOP_TIME_ZONE` | backend | Where one day ends on the dashboard sales chart (default `Asia/Colombo`) |
 | `FORWARD_HEADERS_STRATEGY`, `TRUSTED_PROXIES` | backend | Behind a reverse proxy the client IP comes from `X-Forwarded-For` (default `native`), honoured only from trusted proxy addresses (default: private and loopback ranges, as a CIDR list). Set `TRUSTED_PROXIES` if your load balancer has a public address, or `FORWARD_HEADERS_STRATEGY=none` if nothing sits in front of the app |
 | `FRONTEND_URL` | backend | Public address of the frontend, used for links in emails (default `http://localhost:3000`) |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | backend | SMTP for password reset emails (port `587` with STARTTLS by default; `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` to adjust). If `MAIL_HOST` is empty, as in local development, reset links are written to the backend log instead — always configure SMTP in a real deployment |
@@ -239,7 +241,7 @@ Created by `DataSeeder` on first boot when `SEED_DEMO_DATA=true` (off by default
 
 ## Future Improvements
 
-Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, product reviews, wishlists, coupons, email notifications, shipping-carrier integration, multiple images per product, a production queue view, customer notifications, and a 3D product configurator.
+Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, wishlists, coupons, shipping-carrier integration, multiple images per product, a production queue view, and a 3D product configurator.
 
 ## Project Structure
 

@@ -56,6 +56,7 @@ public class OrderService {
     order.record(OrderEvent.Type.PLACED, customer, null);
     order = orders.saveAndFlush(order);
     order.setOrderNumber(orderNumberFor(order.getId()));
+    events.publishEvent(OrderNotification.placed(order));
     return OrderResponse.from(order);
   }
 
@@ -106,6 +107,7 @@ public class OrderService {
     order.setStatus(OrderStatus.CANCELLED);
     order.setUpdatedAt(Instant.now());
     order.record(OrderEvent.Type.STATUS_CHANGED, order.getCustomer(), "Cancelled by the customer");
+    events.publishEvent(OrderNotification.of(OrderNotification.Kind.CANCELLED, order, null));
     return OrderResponse.from(order);
   }
 
@@ -242,6 +244,7 @@ public class OrderService {
     order.record(OrderEvent.Type.STATUS_CHANGED, actor(adminEmail), note);
     if (status == OrderStatus.SHIPPED) events.publishEvent(OrderNotification.of(OrderNotification.Kind.SHIPPED, order, tracking));
     if (status == OrderStatus.DELIVERED) events.publishEvent(OrderNotification.of(OrderNotification.Kind.DELIVERED, order, null));
+    if (status == OrderStatus.CANCELLED) events.publishEvent(OrderNotification.of(OrderNotification.Kind.CANCELLED_BY_STUDIO, order, blankToNull(request.note())));
     return OrderResponse.forAdmin(order);
   }
 

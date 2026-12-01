@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -257,7 +258,7 @@ class OrderAftercareTest {
     mvc.perform(put("/api/admin/orders/" + order + "/issue/resolve").header("Authorization", admin()).contentType("application/json")
       .content("{\"resolution\":\"Left with your neighbour\"}")).andExpect(status().isOk());
 
-    assertEquals(List.of(OrderNotification.Kind.SHIPPED, OrderNotification.Kind.DELIVERED, OrderNotification.Kind.RESHIPPED,
+    assertEquals(List.of(OrderNotification.Kind.PLACED, OrderNotification.Kind.SHIPPED, OrderNotification.Kind.DELIVERED, OrderNotification.Kind.RESHIPPED,
       OrderNotification.Kind.DELIVERED, OrderNotification.Kind.ISSUE_RESOLVED), notifications.kindsFor(order));
     OrderNotification reshipped = notifications.sent.stream().filter(n -> n.orderId() == order && n.kind() == OrderNotification.Kind.RESHIPPED).findFirst().orElseThrow();
     assertEquals("LK888", reshipped.detail());
@@ -268,6 +269,28 @@ class OrderAftercareTest {
     long order = placeOrder();
     setStatus(order, "SHIPPED", null).andExpect(status().isBadRequest());
     setStatus(order, "DELIVERED", null).andExpect(status().isConflict());
-    assertEquals(List.of(), notifications.kindsFor(order));
+    assertEquals(List.of(OrderNotification.Kind.PLACED), notifications.kindsFor(order));
+  }
+
+  @Test void placingAnOrderSendsAReceipt() throws Exception {
+    long order = placeOrder();
+    OrderNotification placed = notifications.sent.stream().filter(n -> n.orderId() == order).findFirst().orElseThrow();
+    assertEquals(OrderNotification.Kind.PLACED, placed.kind());
+    assertTrue(placed.orderNumber().startsWith("PF-") && !placed.orderNumber().contains("PENDING"), placed.orderNumber());
+    assertThat(placed.detail(), allOf(containsString("1 x Aftercare Vase"), containsString("Rs. 100.00"),
+      containsString("Total, to pay on delivery: Rs. 450.00"), containsString("1 Road"), containsString("Colombo 00300")));
+  }
+
+  @Test void cancellationsAreEmailedSayingWhoCancelled() throws Exception {
+    long byCustomer = placeOrder();
+    customerPut(byCustomer, "cancel", null).andExpect(status().isOk());
+    assertEquals(List.of(OrderNotification.Kind.PLACED, OrderNotification.Kind.CANCELLED), notifications.kindsFor(byCustomer));
+
+    long byStudio = placeOrder();
+    mvc.perform(put("/api/admin/orders/" + byStudio + "/status").header("Authorization", admin()).contentType("application/json")
+      .content("{\"status\":\"CANCELLED\",\"note\":\"Out of filament for this colour\"}")).andExpect(status().isOk());
+    assertEquals(List.of(OrderNotification.Kind.PLACED, OrderNotification.Kind.CANCELLED_BY_STUDIO), notifications.kindsFor(byStudio));
+    OrderNotification cancelled = notifications.sent.stream().filter(n -> n.orderId() == byStudio && n.kind() == OrderNotification.Kind.CANCELLED_BY_STUDIO).findFirst().orElseThrow();
+    assertEquals("Out of filament for this colour", cancelled.detail());
   }
 }

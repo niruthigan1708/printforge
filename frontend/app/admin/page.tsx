@@ -6,6 +6,7 @@ import { Box, ShoppingBag, Clock, Layers, DollarSign, ArrowRight, TrendingUp, Al
 import { StatusBadge } from '../../components/StatusBadge'
 import { Stars } from '../../components/Stars'
 import { CountUp } from '../../components/CountUp'
+import { BestSellers, SalesChart } from '../../components/admin/SalesChart'
 import { api, ApiError } from '../../lib/api'
 import { money, type DashboardSummary } from '../../lib/types'
 import { DashboardSkeleton } from '../../components/Skeleton'
@@ -106,6 +107,12 @@ export default function AdminDashboardPage() {
           <div className="stat-value"><CountUp value={summary.productReviews} /></div>
           <div className="stat-sub">Moderate reviews <ArrowRight size={11} /></div>
         </Link>
+      </div>
+
+      {/* Sales over the last 30 days, beside the best sellers. */}
+      <div className="admin-section sales-section">
+        <SalesChart days={summary.salesByDay} />
+        <BestSellers products={summary.topProducts} />
       </div>
 
       {/* Recent Orders Section */}

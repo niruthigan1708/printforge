@@ -23,7 +23,7 @@ public class AuthController {
   /** Registers a customer and signs them in: the session goes into an httpOnly cookie. */
   @PostMapping("/register")
   public AuthResponse register(@Valid @RequestBody AuthRequest request, HttpServletRequest http, HttpServletResponse response) {
-    return startSession(service.register(request), http, response);
+    return startSession(service.register(request, http.getRemoteAddr()), http, response);
   }
 
   /** Signs in: the session goes into an httpOnly cookie; the body holds only the user. */

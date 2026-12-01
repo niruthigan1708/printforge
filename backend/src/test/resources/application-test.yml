@@ -18,4 +18,7 @@ app:
     enabled: false
   upload-dir: target/test-uploads/custom-prints
   product-image-dir: target/test-uploads/products
+  # Many tests sign up from the same address; RegistrationLimitTest checks the limit itself.
+  auth:
+    max-registrations-per-ip: 1000
 JWT_SECRET: test-secret-key-at-least-32-characters-long
