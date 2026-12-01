@@ -9,6 +9,7 @@ import { api, ApiError } from '../../../lib/api'
 import { money, type Order, type OrderStatus, type Page } from '../../../lib/types'
 import { Pagination } from '../../../components/Pagination'
 import { TableSkeleton } from '../../../components/Skeleton'
+import { flashRow } from '../../../lib/flash-row'
 
 type Filter = '' | 'PROBLEMS' | OrderStatus
 
@@ -79,6 +80,8 @@ export default function AdminOrdersPage() {
     try {
       const updated = await api.put<Order>(`/admin/orders/${order.id}/status`, { status, trackingNumber })
       setOrders(current => current.map(item => (item.id === order.id ? updated : item)))
+      // Light the row up in its new status's colour once React has painted the change.
+      requestAnimationFrame(() => flashRow(document.querySelector(`tr[data-order-id="${order.id}"]`), updated.status))
       setNotice(`Order ${order.orderNumber} updated to ${status}`)
       setTimeout(() => setNotice(''), 3000)
     } catch (err) {
@@ -121,9 +124,10 @@ export default function AdminOrdersPage() {
                 <th>Update Pipeline</th>
               </tr>
             </thead>
-            <tbody>
-              {orders.map(order => (
-                <tr key={order.id}>
+            {/* Rows come in one after another whenever the filter or page changes (the table is re-mounted). */}
+            <tbody className="stagger-rows">
+              {orders.map((order, index) => (
+                <tr key={order.id} data-order-id={order.id} style={{ '--i': index } as React.CSSProperties}>
                   <td>
                     <Link href={`/admin/orders/${order.id}`} style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--accent-primary)' }}>
                       {order.orderNumber}

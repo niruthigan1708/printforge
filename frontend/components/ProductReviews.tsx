@@ -1,11 +1,12 @@
 'use client'
 
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { EyeOff, MessageSquare, Pencil, Trash2 } from 'lucide-react'
 import { StarInput, Stars } from './Stars'
 import { useAuth } from '../lib/auth-context'
 import { useCountUp } from '../lib/count-up'
+import { useFlip } from '../lib/flip'
 import { api, ApiError } from '../lib/api'
 import type { MyReview, Page, Review } from '../lib/types'
 
@@ -49,15 +50,20 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
+  // Posting, editing or deleting moves cards around: they glide to their new places, and new
+  // ones (your review, or a page of older ones) drop in from above.
+  const sectionRef = useRef<HTMLElement>(null)
+  const snapshot = useFlip(sectionRef, [mine, editing, reviews])
 
   const loadPage = useCallback((page: number) => {
     api.get<Page<Review>>(`/products/${productId}/reviews?page=${page}&size=${PAGE_SIZE}`)
       .then(result => {
+        snapshot()
         setPageInfo(result)
         setReviews(current => (page === 0 ? result.content : [...current, ...result.content]))
       })
       .catch(err => setLoadError(err instanceof ApiError ? err.message : 'Could not load reviews.'))
-  }, [productId])
+  }, [productId, snapshot])
 
   useEffect(() => { loadPage(0) }, [loadPage])
 
@@ -70,6 +76,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
     setRating(mine?.review?.rating ?? 0)
     setComment(mine?.review?.comment ?? '')
     setError('')
+    snapshot()
     setEditing(true)
   }
 
@@ -80,6 +87,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
     setError('')
     try {
       const saved = await api.put<Review>(`/products/${productId}/reviews/mine`, { rating, comment })
+      snapshot()
       setMine({ canReview: true, review: saved })
       setEditing(false)
       loadPage(0)
@@ -97,6 +105,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
     setError('')
     try {
       await api.del(`/products/${productId}/reviews/mine`)
+      snapshot()
       setMine(current => (current ? { ...current, review: null } : current))
       setEditing(false)
       loadPage(0)
@@ -112,7 +121,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
   const hasMore = pageInfo !== null && pageInfo.page + 1 < pageInfo.totalPages
 
   return (
-    <section className="shell section reviews-section" id="reviews">
+    <section className="shell section reviews-section" id="reviews" ref={sectionRef}>
       <div className="section-head">
         <div>
           <div className="eyebrow">Verified Buyers</div>
@@ -134,7 +143,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
           </p>
         )}
         {user && own && !editing && (
-          <div className="review-card review-own">
+          <div className="review-card review-own" data-flip="own">
             <div className="review-head">
               <Stars value={own.rating} />
               <b>Your review</b>
@@ -148,10 +157,10 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
           </div>
         )}
         {user && mine?.canReview && !own && !editing && (
-          <button className="btn btn-primary" onClick={startEditing}><Pencil size={15} /> Write a review</button>
+          <button className="btn btn-primary" onClick={startEditing} data-flip="write"><Pencil size={15} /> Write a review</button>
         )}
         {editing && (
-          <form className="review-form" onSubmit={save}>
+          <form className="review-form" onSubmit={save} data-flip="form">
             <StarInput value={rating} onChange={setRating} label="Your rating" />
             <label>
               Your review (optional)
@@ -160,7 +169,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
             </label>
             <div style={{ display: 'flex', gap: 10 }}>
               <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : own ? 'Save changes' : 'Post review'}</button>
-              <button className="btn secondary" type="button" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+              <button className="btn secondary" type="button" disabled={busy} onClick={() => { snapshot(); setEditing(false) }}>Cancel</button>
             </div>
           </form>
         )}
@@ -171,7 +180,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
       {pageInfo && reviews.length === 0 && !loadError && <p className="review-hint">No reviews yet.</p>}
       <div className="review-list">
         {reviews.map(review => (
-          <article key={review.id} className="review-card">
+          <article key={review.id} className="review-card" data-flip={`review-${review.id}`}>
             <div className="review-head">
               <Stars value={review.rating} />
               <b>{review.authorName}</b>
@@ -182,7 +191,7 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
         ))}
       </div>
       {hasMore && (
-        <button className="btn secondary" style={{ marginTop: 16 }} onClick={() => loadPage(pageInfo!.page + 1)}>Show more reviews</button>
+        <button className="btn secondary" style={{ marginTop: 16 }} data-flip="more" onClick={() => loadPage(pageInfo!.page + 1)}>Show more reviews</button>
       )}
     </section>
   )

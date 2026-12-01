@@ -8,6 +8,7 @@ import { Pagination } from '../../../components/Pagination'
 import { api, ApiError } from '../../../lib/api'
 import type { Page, Review } from '../../../lib/types'
 import { TableSkeleton } from '../../../components/Skeleton'
+import { flashRow } from '../../../lib/flash-row'
 
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
@@ -40,6 +41,7 @@ export default function AdminReviewsPage() {
     try {
       const updated = await api.put<Review>(`/admin/reviews/${review.id}/visibility`, { hidden })
       setReviews(current => current.map(item => (item.id === review.id ? updated : item)))
+      requestAnimationFrame(() => flashRow(document.querySelector(`tr[data-review-id="${review.id}"]`), hidden ? '--accent-amber' : '--accent-emerald'))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not update this review.')
     } finally {
@@ -73,9 +75,9 @@ export default function AdminReviewsPage() {
                 <th>Visibility</th>
               </tr>
             </thead>
-            <tbody>
-              {reviews.map(review => (
-                <tr key={review.id} className={review.hidden ? 'review-row-hidden' : undefined}>
+            <tbody className="stagger-rows">
+              {reviews.map((review, index) => (
+                <tr key={review.id} data-review-id={review.id} className={review.hidden ? 'review-row-hidden' : undefined} style={{ '--i': index } as React.CSSProperties}>
                   <td>
                     <Link href={`/products/${review.productId}`} style={{ fontWeight: 700, color: 'var(--accent-primary)' }}>{review.productName}</Link>
                   </td>

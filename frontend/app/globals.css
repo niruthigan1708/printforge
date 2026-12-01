@@ -2484,3 +2484,16 @@ html.theme-collapse::view-transition-new(root) {
   .confirm-check, .confirm-rise, .odometer-up, .odometer-down, .value-tick { animation: none; }
   .confirm-check-ring, .confirm-check-tick { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ---------- Admin tables: rows come in one after another (filter or page change) ---------- */
+.stagger-rows > tr {
+  animation: rowIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--i, 0), 14) * 30ms);
+}
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stagger-rows > tr { animation: none; }
+}
