@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
@@ -19,6 +20,7 @@ public class AuthController {
   private final AuthService service;
   private final SessionCookies sessionCookies;
   private final PasswordResetService passwordReset;
+  private final CsrfTokenRepository csrfTokens;
 
   /** Registers a customer and signs them in: the session goes into an httpOnly cookie. */
   @PostMapping("/register")
@@ -64,10 +66,14 @@ public class AuthController {
   public void logout(Authentication auth, HttpServletRequest http, HttpServletResponse response) {
     service.logout(auth.getName());
     sessionCookies.clear(http, response);
+    csrfTokens.saveToken(null, http, response);
   }
 
   private AuthResponse startSession(AuthService.IssuedSession session, HttpServletRequest http, HttpServletResponse response) {
     sessionCookies.issue(http, response, session.token());
+    // A new session gets a new CSRF token: drop the old one, so a token from before signing in
+    // (which another site could have planted) never carries over.
+    csrfTokens.saveToken(null, http, response);
     return session.user();
   }
 }

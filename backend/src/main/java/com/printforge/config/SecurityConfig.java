@@ -15,6 +15,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
@@ -30,9 +31,13 @@ public class SecurityConfig {
 
   @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
-  @Bean SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter) throws Exception {
+  @Bean SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter, CookieCsrfTokenRepository csrfTokens) throws Exception {
     return http
-      .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens()).requireCsrfProtectionMatcher(csrfRequired()))
+      .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens).requireCsrfProtectionMatcher(csrfRequired())
+        // Every request is signed in afresh from the session cookie, so Spring's default would treat
+        // each one as a new login and clear the CSRF token after it, breaking the very next write.
+        // The token is rotated on purpose instead, when signing in or out (AuthController).
+        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
       .cors(cors -> {})
       // On top of Spring Security's defaults (nosniff, X-Frame-Options DENY, no-cache for API
       // responses, HSTS over HTTPS): the API only serves JSON and images, so its own responses
@@ -69,7 +74,7 @@ public class SecurityConfig {
    * already stops most cross-site requests; this also covers multipart uploads, which browsers
    * send cross-site without a CORS preflight.
    */
-  private static CookieCsrfTokenRepository csrfTokens() {
+  @Bean CookieCsrfTokenRepository csrfTokenRepository() {
     CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
     repository.setCookiePath("/api");
     repository.setCookieCustomizer(cookie -> cookie.httpOnly(true).sameSite("Lax"));

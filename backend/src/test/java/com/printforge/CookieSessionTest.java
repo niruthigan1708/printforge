@@ -85,6 +85,31 @@ class CookieSessionTest {
       .andExpect(status().isNotFound());
   }
 
+  /**
+   * Regression: every cookie-authenticated request used to count as a fresh login, which cleared
+   * the CSRF cookie after each write, so the next write (e.g. the second of several photo uploads)
+   * was refused.
+   */
+  @Test void oneCsrfTokenServesSeveralWritesInARow() throws Exception {
+    Cookie session = register("cookie-repeat@example.com");
+    Csrf csrf = csrf(session);
+    for (int i = 0; i < 3; i++) {
+      MockHttpServletResponse response = mvc.perform(put("/api/orders/999999/cancel").cookie(session, csrf.cookie()).header(csrf.header(), csrf.token()))
+        .andExpect(status().isNotFound()).andReturn().getResponse();
+      assertNull(response.getCookie("XSRF-TOKEN"), "a write must leave the CSRF cookie alone");
+    }
+  }
+
+  @Test void signingInStartsWithAFreshCsrfToken() throws Exception {
+    register("cookie-rotate@example.com");
+    MockHttpServletResponse response = mvc.perform(post("/api/auth/login").contentType("application/json")
+        .content(json.writeValueAsString(Map.of("email", "cookie-rotate@example.com", "password", "Cookie-Pass-1"))))
+      .andExpect(status().isOk()).andReturn().getResponse();
+    Cookie cleared = response.getCookie("XSRF-TOKEN");
+    assertNotNull(cleared, "login must drop any CSRF token from before signing in");
+    assertEquals(0, cleared.getMaxAge());
+  }
+
   @Test void bearerTokenRequestsDoNotNeedCsrf() throws Exception {
     Cookie session = register("cookie-bearer@example.com");
     // An explicit Authorization header cannot be attached by another site, so no CSRF token is needed.
