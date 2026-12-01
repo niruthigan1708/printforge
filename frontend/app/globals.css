@@ -2421,3 +2421,66 @@ html.theme-collapse::view-transition-new(root) {
   .star-input-icon[data-pop], .star-sparks i { animation: none; }
   .star-sparks { display: none; }
 }
+
+/* ---------- Order confirmed: a tick that draws itself (app/checkout/page.tsx) ---------- */
+.confirm-check { display: block; margin: 0 auto 20px; overflow: visible; animation: confirmPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.confirm-check-bg { fill: var(--accent-emerald-subtle); }
+.confirm-check-ring,
+.confirm-check-tick {
+  fill: none;
+  stroke: var(--accent-emerald);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.confirm-check-ring {
+  stroke-width: 3;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: confirmDraw 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+}
+.confirm-check-tick {
+  stroke-width: 5;
+  animation: confirmDraw 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.65s forwards;
+}
+@keyframes confirmDraw { to { stroke-dashoffset: 0; } }
+@keyframes confirmPop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+/* The order number, heading, message and details rise in one after another once the tick is done. */
+.confirm-rise { animation: confirmRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.9s + var(--d, 0) * 0.12s); }
+@keyframes confirmRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Dashboard figures roll up (components/CountUp.tsx) ---------- */
+.stat-value { font-variant-numeric: tabular-nums; }
+
+/* ---------- Cart: quantities roll like an odometer, totals tick ---------- */
+.odometer {
+  display: inline-grid;
+  min-width: 2ch;
+  height: 1.4em;
+  line-height: 1.4em;
+  overflow: hidden;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.odometer > span { grid-area: 1 / 1; }
+.odometer-up { animation: odometerUp 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.odometer-down { animation: odometerDown 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes odometerUp { from { transform: translateY(100%); opacity: 0; } }
+@keyframes odometerDown { from { transform: translateY(-100%); opacity: 0; } }
+.value-tick { display: inline-block; animation: valueTick 0.4s ease; }
+@keyframes valueTick {
+  0% { opacity: 0.35; transform: translateY(-3px); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-check, .confirm-rise, .odometer-up, .odometer-down, .value-tick { animation: none; }
+  .confirm-check-ring, .confirm-check-tick { animation: none; stroke-dashoffset: 0; }
+}

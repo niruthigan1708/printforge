@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, ShieldCheck, ArrowRight, Truck } from 'lucide-react'
 import { Header } from '../../components/Header'
 import { money } from '../../lib/types'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { describeCartChanges, useCart } from '../../lib/cart-context'
 import { placeholderImage } from '../../lib/placeholder'
 import { productImageUrl } from '../../lib/api'
@@ -12,6 +12,31 @@ import { productImageUrl } from '../../lib/api'
 export default function CartPage() {
   const { items, updateQuantity, removeItem, refresh, subtotal, deliveryFee, total, freeDeliveryThreshold, hasUnavailable } = useCart()
   const [notice, setNotice] = useState('')
+  // Which way each item's quantity last moved, so its number rolls up or down like an odometer.
+  const [direction, setDirection] = useState<Record<number, 'up' | 'down'>>({})
+
+  function changeQuantity(productId: number, quantity: number, dir: 'up' | 'down') {
+    setDirection(current => ({ ...current, [productId]: dir }))
+    updateQuantity(productId, quantity)
+  }
+
+  /** The row folds shut and slides away, the rows below close the gap, and only then is it removed. */
+  function removeRow(event: MouseEvent<HTMLButtonElement>, productId: number) {
+    const row = event.currentTarget.closest<HTMLElement>('.cart-row')
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!row || reduced || typeof row.animate !== 'function') { removeItem(productId); return }
+    if (row.dataset.removing) return
+    row.dataset.removing = 'true'
+    const style = getComputedStyle(row)
+    row.style.overflow = 'hidden'
+    row.style.pointerEvents = 'none'
+    row.animate([
+      { height: `${row.offsetHeight}px`, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, opacity: 1, transform: 'none' },
+      { opacity: 0, transform: 'translateX(32px)', offset: 0.45 },
+      { height: '0px', paddingTop: '0px', paddingBottom: '0px', borderBottomWidth: '0px', opacity: 0, transform: 'translateX(32px)' },
+    ], { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
+      .finished.then(() => removeItem(productId), () => removeItem(productId))
+  }
 
   // Prices and stock saved in the cart can be days old: re-read them whenever the cart is opened.
   useEffect(() => {
@@ -130,15 +155,17 @@ export default function CartPage() {
                       {!item.unavailable && <div className="quantity">
                         <button
                           aria-label="Decrease quantity"
-                          onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                          onClick={() => changeQuantity(item.productId, item.quantity - 1, 'down')}
                         >
                           <Minus size={14} />
                         </button>
-                        <span>{item.quantity}</span>
+                        <span className="odometer" aria-live="polite">
+                          <span key={item.quantity} className={direction[item.productId] ? `odometer-${direction[item.productId]}` : undefined}>{item.quantity}</span>
+                        </span>
                         <button
                           aria-label="Increase quantity"
                           disabled={item.quantity >= item.stockQuantity}
-                          onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                          onClick={() => changeQuantity(item.productId, item.quantity + 1, 'up')}
                         >
                           <Plus size={14} />
                         </button>
@@ -147,7 +174,7 @@ export default function CartPage() {
                       <button
                         className="icon-btn"
                         aria-label={`Remove ${item.name}`}
-                        onClick={() => removeItem(item.productId)}
+                        onClick={event => removeRow(event, item.productId)}
                         title="Remove item"
                       >
                         <Trash2 size={16} />
@@ -167,7 +194,7 @@ export default function CartPage() {
 
               <div className="summary-line">
                 <span style={{ color: 'var(--text-secondary)' }}>Items Subtotal</span>
-                <b>{money(subtotal)}</b>
+                <b key={subtotal} className="value-tick">{money(subtotal)}</b>
               </div>
               <div className="summary-line">
                 <span style={{ color: 'var(--text-secondary)' }}>Standard Courier Delivery</span>
@@ -175,7 +202,7 @@ export default function CartPage() {
               </div>
               <div className="summary-total">
                 <span>Total Amount</span>
-                <span style={{ color: 'var(--accent-primary)', fontFamily: 'var(--font-mono)' }}>{total === null ? '—' : money(total)}</span>
+                <span key={total ?? 'none'} className="value-tick" style={{ color: 'var(--accent-primary)', fontFamily: 'var(--font-mono)' }}>{total === null ? '—' : money(total)}</span>
               </div>
 
               {hasUnavailable ? (

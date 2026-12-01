@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, CheckCircle2, ShieldCheck, Truck, ArrowRight, Box } from 'lucide-react'
+import { ArrowLeft, ShieldCheck, Truck, ArrowRight, Box } from 'lucide-react'
 import { FormEvent, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Header } from '../../components/Header'
@@ -76,37 +76,31 @@ export default function CheckoutPage() {
               textAlign: 'center',
             }}
           >
-            <div
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: '50%',
-                background: 'var(--accent-emerald-subtle)',
-                color: 'var(--accent-emerald)',
-                display: 'grid',
-                placeItems: 'center',
-                margin: '0 auto 20px',
-              }}
-            >
-              <CheckCircle2 size={40} />
-            </div>
+            {/* A tick that draws itself: the ring, then the check, then the text fades up below. */}
+            <svg className="confirm-check" viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">
+              <circle className="confirm-check-bg" cx="36" cy="36" r="34" />
+              <circle className="confirm-check-ring" cx="36" cy="36" r="32" pathLength={1} />
+              <path className="confirm-check-tick" d="M22 37.5 L31.5 47 L50 27" pathLength={1} />
+            </svg>
 
-            <div className="eyebrow" style={{ justifyContent: 'center' }}>
+            <div className="eyebrow confirm-rise" style={{ justifyContent: 'center', '--d': 0 } as React.CSSProperties}>
               Order Confirmed · {order.orderNumber}
             </div>
-            <h2>Your order is in the studio queue!</h2>
-            <p style={{ marginTop: 12, color: 'var(--text-secondary)' }}>
+            <h2 className="confirm-rise" style={{ '--d': 1 } as React.CSSProperties}>Your order is in the studio queue!</h2>
+            <p className="confirm-rise" style={{ marginTop: 12, color: 'var(--text-secondary)', '--d': 2 } as React.CSSProperties}>
               Thank you for ordering with PrintForge. We have received your order and scheduled the 3D printing pipeline. You will be notified as each stage finishes.
             </p>
 
             <div
+              className="confirm-rise"
               style={{
                 background: 'var(--bg-subtle)',
                 borderRadius: 'var(--radius-md)',
                 padding: '20px',
                 margin: '28px 0',
                 textAlign: 'left',
-              }}
+                '--d': 3,
+              } as React.CSSProperties}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: 13 }}>
                 <span style={{ color: 'var(--text-muted)' }}>DELIVERY TO:</span>

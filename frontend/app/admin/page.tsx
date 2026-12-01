@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Box, ShoppingBag, Clock, Layers, DollarSign, ArrowRight, TrendingUp, AlertTriangle, MessageSquare, Smile } from 'lucide-react'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Stars } from '../../components/Stars'
+import { CountUp } from '../../components/CountUp'
 import { api, ApiError } from '../../lib/api'
 import { money, type DashboardSummary } from '../../lib/types'
 import { DashboardSkeleton } from '../../components/Skeleton'
@@ -40,7 +41,7 @@ export default function AdminDashboardPage() {
             <span className="stat-label">Total Products</span>
             <Box size={16} color="var(--accent-primary)" />
           </div>
-          <div className="stat-value">{summary.totalProducts}</div>
+          <div className="stat-value"><CountUp value={summary.totalProducts} /></div>
         </div>
 
         <div className="stat-card">
@@ -48,7 +49,7 @@ export default function AdminDashboardPage() {
             <span className="stat-label">Total Orders</span>
             <ShoppingBag size={16} color="var(--accent-blue)" />
           </div>
-          <div className="stat-value">{summary.totalOrders}</div>
+          <div className="stat-value"><CountUp value={summary.totalOrders} /></div>
         </div>
 
         <div className="stat-card">
@@ -56,7 +57,7 @@ export default function AdminDashboardPage() {
             <span className="stat-label">Pending Orders</span>
             <Clock size={16} color="var(--accent-amber)" />
           </div>
-          <div className="stat-value">{summary.pendingOrders}</div>
+          <div className="stat-value"><CountUp value={summary.pendingOrders} /></div>
         </div>
 
         <div className="stat-card">
@@ -64,7 +65,7 @@ export default function AdminDashboardPage() {
             <span className="stat-label">Delivery Problems</span>
             <AlertTriangle size={16} color="var(--accent-amber)" />
           </div>
-          <div className="stat-value" style={summary.deliveryIssues > 0 ? { color: 'var(--accent-amber-text)' } : undefined}>{summary.deliveryIssues}</div>
+          <div className="stat-value" style={summary.deliveryIssues > 0 ? { color: 'var(--accent-amber-text)' } : undefined}><CountUp value={summary.deliveryIssues} /></div>
         </div>
 
         <div className="stat-card">
@@ -72,7 +73,7 @@ export default function AdminDashboardPage() {
             <span className="stat-label">Custom STL Queue</span>
             <Layers size={16} color="var(--accent-primary)" />
           </div>
-          <div className="stat-value">{summary.customRequests}</div>
+          <div className="stat-value"><CountUp value={summary.customRequests} /></div>
         </div>
 
         <div className="stat-card">
@@ -81,7 +82,7 @@ export default function AdminDashboardPage() {
             <DollarSign size={16} color="var(--accent-emerald)" />
           </div>
           <div className="stat-value" style={{ color: 'var(--accent-emerald)', fontSize: 22 }}>
-            {money(summary.revenue)}
+            <CountUp value={summary.revenue} format={money} duration={1100} />
           </div>
         </div>
 
@@ -90,7 +91,7 @@ export default function AdminDashboardPage() {
             <span className="stat-label">Order Rating</span>
             <Smile size={16} color="var(--accent-amber)" />
           </div>
-          <div className="stat-value">{summary.orderRating == null ? '—' : summary.orderRating.toFixed(1)}</div>
+          <div className="stat-value">{summary.orderRating == null ? '—' : <CountUp value={summary.orderRating} format={n => n.toFixed(1)} />}</div>
           <div className="stat-sub">
             {summary.orderRating != null && <Stars value={summary.orderRating} size={11} />}{' '}
             {summary.orderRatings} rating{summary.orderRatings === 1 ? '' : 's'}
@@ -102,7 +103,7 @@ export default function AdminDashboardPage() {
             <span className="stat-label">Product Reviews</span>
             <MessageSquare size={16} color="var(--accent-blue)" />
           </div>
-          <div className="stat-value">{summary.productReviews}</div>
+          <div className="stat-value"><CountUp value={summary.productReviews} /></div>
           <div className="stat-sub">Moderate reviews <ArrowRight size={11} /></div>
         </Link>
       </div>
