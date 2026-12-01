@@ -1,11 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, ShieldCheck, ArrowRight, Truck } from 'lucide-react'
+import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, ShieldCheck, ArrowRight, Truck, Heart } from 'lucide-react'
 import { Header } from '../../components/Header'
 import { money } from '../../lib/types'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { describeCartChanges, useCart } from '../../lib/cart-context'
+import { useAuth } from '../../lib/auth-context'
+import { useWishlist } from '../../lib/wishlist-context'
 import { placeholderImage } from '../../lib/placeholder'
 import { productImageUrl } from '../../lib/api'
 
@@ -20,9 +22,27 @@ export default function CartPage() {
     updateQuantity(productId, quantity)
   }
 
-  /** The row folds shut and slides away, the rows below close the gap, and only then is it removed. */
+  const { user } = useAuth()
+  const { setSaved } = useWishlist()
+
   function removeRow(event: MouseEvent<HTMLButtonElement>, productId: number) {
+    collapseRow(event.currentTarget.closest<HTMLElement>('.cart-row'), productId)
+  }
+
+  /** "Save for later": the product goes to the saved list, then leaves the cart the same way. */
+  async function saveForLater(event: MouseEvent<HTMLButtonElement>, item: { productId: number; name: string }) {
     const row = event.currentTarget.closest<HTMLElement>('.cart-row')
+    try {
+      await setSaved(item.productId, true)
+      collapseRow(row, item.productId)
+      setNotice(`${item.name} saved for later.`)
+    } catch {
+      setNotice(`Could not save ${item.name} for later. It is still in your cart.`)
+    }
+  }
+
+  /** The row folds shut and slides away, the rows below close the gap, and only then is it removed. */
+  function collapseRow(row: HTMLElement | null, productId: number) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!row || reduced || typeof row.animate !== 'function') { removeItem(productId); return }
     if (row.dataset.removing) return
@@ -63,6 +83,7 @@ export default function CartPage() {
         <div className="checkout-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 50 }}>
           {/* Cart Items List */}
           <div>
+            {notice && <div className="alert alert-success" style={{ marginBottom: 16 }}>{notice}</div>}
             {items.length === 0 ? (
               <div className="empty" style={{ padding: '60px 40px' }}>
                 <div
@@ -87,7 +108,6 @@ export default function CartPage() {
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {notice && <div className="alert alert-success" style={{ marginBottom: 16 }}>{notice}</div>}
                 {/* Free Delivery Bar */}
                 {freeDeliveryThreshold && <div
                   style={{
@@ -171,6 +191,16 @@ export default function CartPage() {
                         </button>
                       </div>}
 
+                      {user && !item.unavailable && (
+                        <button
+                          className="icon-btn"
+                          aria-label={`Save ${item.name} for later`}
+                          onClick={event => saveForLater(event, item)}
+                          title="Save for later"
+                        >
+                          <Heart size={16} />
+                        </button>
+                      )}
                       <button
                         className="icon-btn"
                         aria-label={`Remove ${item.name}`}

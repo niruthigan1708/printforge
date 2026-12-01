@@ -8,6 +8,7 @@ import { placeholderImage } from '../lib/placeholder'
 import { productImageUrl } from '../lib/api'
 import { flyToCart } from '../lib/fly-to-cart'
 import { RatingSummary } from './Stars'
+import { WishlistButton } from './WishlistButton'
 
 /** Strongest lean, in degrees, when the pointer is at the card's edge. */
 const MAX_TILT = 12
@@ -72,6 +73,8 @@ export function ProductCard({ product, onAdd }: { product: Product; onAdd: (prod
           </div>
         )}
       </Link>
+
+      <WishlistButton productId={product.id} productName={product.name} />
 
       <div className="product-meta">
         <div className="product-category-row">

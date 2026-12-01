@@ -3,15 +3,17 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ShoppingBag, Menu, X, Box, User as UserIcon, LogOut, ShieldAlert } from 'lucide-react'
+import { ShoppingBag, Menu, X, Box, User as UserIcon, LogOut, ShieldAlert, Heart } from 'lucide-react'
 import { useCart } from '../lib/cart-context'
 import { useAuth } from '../lib/auth-context'
+import { useWishlist } from '../lib/wishlist-context'
 import { ThemeToggle } from './ThemeToggle'
 
 export function Header() {
   const pathname = usePathname()
   const { itemCount } = useCart()
   const { user, logout } = useAuth()
+  const { count: savedCount } = useWishlist()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const links = [
@@ -49,6 +51,12 @@ export function Header() {
 
           <div className="nav-actions">
             <ThemeToggle />
+            {user && (
+              <Link className="icon-btn nav-saved" href="/wishlist" aria-label="Saved items" title="Saved for later">
+                <Heart size={18} />
+                {savedCount > 0 && <span key={savedCount} className="cart-count saved-count">{savedCount}</span>}
+              </Link>
+            )}
             <Link className="icon-btn" href="/cart" aria-label="Open Cart">
               <ShoppingBag size={18} />
               {/* Keyed on the count so the pop animation replays whenever it changes. */}
@@ -119,6 +127,13 @@ export function Header() {
                 {link.label}
               </Link>
             ))}
+            {/* On phones the header has no room for the heart, so the saved list lives here. */}
+            {user && (
+              <Link href="/wishlist" className="nav-link" style={{ fontSize: 16, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 8 }}
+                onClick={() => setMobileMenuOpen(false)}>
+                <Heart size={16} /> Saved{savedCount > 0 ? ` (${savedCount})` : ''}
+              </Link>
+            )}
           </div>
 
           <div style={{ marginTop: 'auto', paddingTop: 20, borderTop: '1px solid var(--border-subtle)' }}>

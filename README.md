@@ -15,6 +15,7 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Product detail pages with related products, star ratings and customer reviews
 - Review a product (1–5 stars and a comment) once you have received it; edit or delete your review later
 - Cart with quantity controls, persisted locally
+- Save products for later with a heart on product cards and pages; a Saved page lists them, and cart items can be moved there. The list is kept on the account, so it follows you between devices
 - Motion: pages fade in on navigation, added products fly into the cart icon, product cards tilt towards the mouse, the hero shape floats and turns, and the order tracker fills step by step (all off with reduced motion)
 - Light and dark themes: follows the device setting, with a header toggle that is remembered (applied before the first paint, so pages never flash the wrong theme); switching to dark spreads a soft glow out of the moon button, and switching back gathers the dark back into the sun
 - Checkout with cash-on-delivery / demo payment, server-side stock validation, and discount codes
@@ -81,6 +82,7 @@ The backend never exposes JPA entities over HTTP — every endpoint returns a DT
 | `customer_orders` | `id, order_number (PF-1001…), customer_id, subtotal, discount_code_id, discount_amount, delivery_fee, total_amount, status, shipping_*, tracking_number, delivered_at, received_at, issue_reported_at, issue_note, issue_resolved_at, issue_resolution, feedback_rating, feedback_comment, feedback_at, created_at, updated_at` |
 | `order_event` | `id, order_id, event_type (PLACED, STATUS_CHANGED, RECEIVED, ISSUE_REPORTED, ISSUE_RESOLVED, RESHIPPED), status, actor_name, actor_email, actor_role, note, created_at` (order history) |
 | `discount_code` | `id, code (unique, upper-case), discount_type (PERCENT, AMOUNT), discount_value, min_subtotal, expires_on, max_uses, used_count, once_per_customer, active, created_at` |
+| `wishlist_item` | `id, customer_id, product_id, created_at` — one per customer per product (saved for later) |
 | `product_review` | `id, product_id, customer_id, rating (1–5), comment, hidden, created_at, updated_at` — one per customer per product |
 | `order_item` | `id, order_id, product_id, product_name, quantity, unit_price, subtotal` — product name/price are snapshotted so past orders stay correct if a product changes later |
 | `custom_print_request` | `id, request_number (CR-1001…), customer_id, file_name, file_path, file_type, material, color, quantity, notes, status, admin_quote, admin_notes, created_at, updated_at` |
@@ -143,6 +145,8 @@ A token only identifies the user: on every request the server re-reads the accou
 | PUT | `/api/orders/{id}/received` | CUSTOMER | Confirm a delivered order arrived |
 | PUT | `/api/orders/{id}/not-received` | CUSTOMER | Report a delivered order as not received, within 14 days. Optional `{ note }` |
 | PUT | `/api/orders/{id}/feedback` | CUSTOMER | Rate an order that has arrived, once: `{ rating: 1–5, comment? }` |
+| GET | `/api/wishlist` / `/api/wishlist/ids` | Authenticated | Saved products still for sale, newest first / every saved product id |
+| PUT/DELETE | `/api/wishlist/{productId}` | Authenticated | Save / remove a product (both idempotent, `204`; at most 200 saved) |
 | GET | `/api/products/{id}/reviews` | Public | Visible reviews, newest first (`?page=&size=`) |
 | GET | `/api/products/{id}/reviews/mine` | Public | `{ canReview, review }` for the signed-in customer (`canReview` is false when signed out) |
 | PUT/DELETE | `/api/products/{id}/reviews/mine` | Authenticated | Write or replace / delete your review: `{ rating: 1–5, comment? }`; only after receiving the product |
@@ -248,7 +252,7 @@ Created by `DataSeeder` on first boot when `SEED_DEMO_DATA=true` (off by default
 
 ## Future Improvements
 
-Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, wishlists, shipping-carrier integration, multiple images per product, a production queue view, and a 3D product configurator.
+Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, shipping-carrier integration, multiple images per product, a production queue view, and a 3D product configurator.
 
 ## Project Structure
 

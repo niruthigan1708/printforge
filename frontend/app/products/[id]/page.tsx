@@ -13,6 +13,7 @@ import { placeholderImage } from '../../../lib/placeholder'
 import { flyToCart } from '../../../lib/fly-to-cart'
 import { ProductReviews } from '../../../components/ProductReviews'
 import { RatingSummary } from '../../../components/Stars'
+import { WishlistButton } from '../../../components/WishlistButton'
 import { ProductDetailSkeleton } from '../../../components/Skeleton'
 
 export default function ProductDetailPage() {
@@ -242,6 +243,10 @@ export default function ProductDetailPage() {
                 Currently Out of Stock
               </button>
             )}
+
+            <div style={{ marginTop: 12 }}>
+              <WishlistButton productId={product.id} productName={product.name} variant="inline" />
+            </div>
 
             {/* Studio Guarantee */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 13, marginTop: 12 }}>
