@@ -65,6 +65,9 @@ export type DiscountCode = {
   createdAt: string
 }
 
+/** An extra gallery photo, shown after the main photo. */
+export type ProductPhoto = { id: number; createdAt: string }
+
 export type Order = {
   id: number
   orderNumber: string

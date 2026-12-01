@@ -14,6 +14,7 @@ import { flyToCart } from '../../../lib/fly-to-cart'
 import { ProductReviews } from '../../../components/ProductReviews'
 import { RatingSummary } from '../../../components/Stars'
 import { WishlistButton } from '../../../components/WishlistButton'
+import { ProductGallery } from '../../../components/ProductGallery'
 import { ProductDetailSkeleton } from '../../../components/Skeleton'
 
 export default function ProductDetailPage() {
@@ -95,52 +96,8 @@ export default function ProductDetailPage() {
       {/* Product Main Section */}
       <section className="shell" style={{ padding: '36px 0 80px' }}>
         <div className="checkout-grid" style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: 60 }}>
-          {/* Image Container */}
-          <div
-            className="detail-media"
-            data-reveal
-            style={{
-              background: 'var(--bg-image)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-xl)',
-              overflow: 'hidden',
-              boxShadow: 'var(--shadow-md)',
-              height: 480,
-              display: 'grid',
-              placeItems: 'center',
-              position: 'relative',
-            }}
-          >
-            <img
-              src={productImageUrl(product.id, product.imageVersion)}
-              alt={product.name}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              onError={e => {
-                e.currentTarget.onerror = null
-                e.currentTarget.src = placeholderImage(product.name, product.id)
-              }}
-            />
-            {outOfStock && (
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'rgba(15, 17, 23, 0.65)',
-                  backdropFilter: 'blur(6px)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: '#FFFFFF',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 16,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
-                }}
-              >
-                Out of Stock
-              </div>
-            )}
-          </div>
+          {/* Photos: the main one, extra ones as thumbnails, and a full-screen view. */}
+          <ProductGallery product={product} outOfStock={outOfStock} />
 
           {/* Details Column */}
           <div data-reveal style={{ display: 'flex', flexDirection: 'column' }}>

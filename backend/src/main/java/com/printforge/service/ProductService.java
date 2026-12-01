@@ -140,6 +140,8 @@ public class ProductService {
     }
     products.delete(product);
     productImages.delete(id);
+    // Gallery rows go with the product (ON DELETE CASCADE); their files go here.
+    productImages.deleteExtras(id);
     return ProductDeleteResponse.deleted();
   }
 

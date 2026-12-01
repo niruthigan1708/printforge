@@ -150,3 +150,6 @@ export const productImageUrl = (productId: number, version?: string | null) =>
   `${API_URL}/products/${productId}/image${version ? `?v=${encodeURIComponent(version)}` : ''}`
 
 export { API_URL }
+
+/** An extra gallery photo. Its file never changes (a new photo gets a new id), so it is cached for good. */
+export const productPhotoUrl = (productId: number, photoId: number) => `${API_URL}/products/${productId}/photos/${photoId}`

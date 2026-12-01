@@ -12,7 +12,7 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Register / log in (JWT in an httpOnly cookie, BCrypt-hashed passwords)
 - Forgot password (emailed one-time link), account settings (name, change password)
 - Browse, search, filter, and sort the product catalogue
-- Product detail pages with related products, star ratings and customer reviews
+- Product detail pages with a photo gallery (thumbnails, and a full-screen view with arrow-key and swipe navigation), related products, star ratings and customer reviews
 - Review a product (1–5 stars and a comment) once you have received it; edit or delete your review later
 - Cart with quantity controls, persisted locally
 - Save products for later with a heart on product cards and pages; a Saved page lists them, and cart items can be moved there. The list is kept on the account, so it follows you between devices
@@ -28,7 +28,7 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 
 **Admin**
 - Dashboard with key stats (products, orders, pending orders, open delivery problems, custom requests, revenue, average order rating, product reviews), a 30-day revenue chart with hover details, the 5 best sellers, and recent activity
-- Full product CRUD with stock and category management, plus a real photo upload per product
+- Full product CRUD with stock and category management, a main photo upload per product, and up to 8 extra gallery photos (upload several at once, reorder, remove)
 - Category CRUD (delete blocked while products still reference it)
 - Order list with a filter (delivery problems or any status), each order's receipt state and rating, and a View button for its detail page
 - Order status management; shipping requires a tracking number, and each order page shows its full history (who changed what, when), the customer's rating, and lets staff resolve a "not received" report or send the order again with a new tracking number
@@ -82,6 +82,7 @@ The backend never exposes JPA entities over HTTP — every endpoint returns a DT
 | `customer_orders` | `id, order_number (PF-1001…), customer_id, subtotal, discount_code_id, discount_amount, delivery_fee, total_amount, status, shipping_*, tracking_number, delivered_at, received_at, issue_reported_at, issue_note, issue_resolved_at, issue_resolution, feedback_rating, feedback_comment, feedback_at, created_at, updated_at` |
 | `order_event` | `id, order_id, event_type (PLACED, STATUS_CHANGED, RECEIVED, ISSUE_REPORTED, ISSUE_RESOLVED, RESHIPPED), status, actor_name, actor_email, actor_role, note, created_at` (order history) |
 | `discount_code` | `id, code (unique, upper-case), discount_type (PERCENT, AMOUNT), discount_value, min_subtotal, expires_on, max_uses, used_count, once_per_customer, active, created_at` |
+| `product_photo` | `id, product_id, extension, sort_order, created_at` — extra gallery photos; files are stored as `<product id>-<photo id>.<ext>` and never replaced |
 | `wishlist_item` | `id, customer_id, product_id, created_at` — one per customer per product (saved for later) |
 | `product_review` | `id, product_id, customer_id, rating (1–5), comment, hidden, created_at, updated_at` — one per customer per product |
 | `order_item` | `id, order_id, product_id, product_name, quantity, unit_price, subtotal` — product name/price are snapshotted so past orders stay correct if a product changes later |
@@ -136,6 +137,11 @@ A token only identifies the user: on every request the server re-reads the accou
 | GET | `/api/products/{id}/image` | Public | Product photo — serves the uploaded file, else redirects to the admin-set image URL, else a generated placeholder. Pass `?v=<imageVersion>` for a long-cached URL; unversioned requests are revalidated |
 | POST | `/api/products/{id}/image` | ADMIN | Upload/replace a product's photo (multipart: `file`, max 5MB, JPG/PNG/WEBP/GIF) |
 | POST/PUT/DELETE | `/api/products[/{id}]` | ADMIN | Manage products |
+| GET | `/api/products/{id}/photos` | Public | The extra gallery photos in order (404 for products not for sale) |
+| GET | `/api/products/{id}/photos/{photoId}` | Public | A gallery photo; never changes, so it is cached for a year |
+| GET | `/api/products/{id}/photos/all` | ADMIN | The gallery, archived products included |
+| POST/DELETE | `/api/products/{id}/photos[/{photoId}]` | ADMIN | Add a photo (multipart `file`, max 5MB, JPG/PNG/WEBP/GIF; at most 8) / remove one |
+| PUT | `/api/products/{id}/photos/order` | ADMIN | `{ ids }`: every photo id in the new order |
 | GET | `/api/categories` | Public | List categories |
 | GET | `/api/shop/settings` | Public | `{ deliveryFee, freeDeliveryThreshold }` used to price orders |
 | POST/PUT/DELETE | `/api/categories[/{id}]` | ADMIN | Manage categories (delete blocked if products reference it) |
@@ -252,7 +258,7 @@ Created by `DataSeeder` on first boot when `SEED_DEMO_DATA=true` (off by default
 
 ## Future Improvements
 
-Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, shipping-carrier integration, multiple images per product, a production queue view, and a 3D product configurator.
+Deliberately out of scope for this MVP: Stripe/PayPal integration, cloud file storage, in-browser STL/3MF preview, automated model analysis or pricing, shipping-carrier integration, a production queue view, and a 3D product configurator.
 
 ## Project Structure
 

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { ProductForm } from '../../../../../components/admin/ProductForm'
+import { ProductPhotosEditor } from '../../../../../components/admin/ProductPhotosEditor'
 import { api, ApiError } from '../../../../../lib/api'
 import type { Product } from '../../../../../lib/types'
 import { CardListSkeleton } from '../../../../../components/Skeleton'
@@ -22,6 +23,7 @@ export default function EditProductPage() {
       {error && <div className="alert alert-error">{error}</div>}
       {!error && !product && <CardListSkeleton count={2} label="Loading product…" />}
       {product && <ProductForm product={product} />}
+      {product && <ProductPhotosEditor product={product} />}
     </>
   )
 }

@@ -35,21 +35,58 @@ public class ProductImageService {
   }
 
   public void store(Long productId, MultipartFile file) {
+    String extension = validatedExtension(file);
+    delete(productId);
+    copy(file, root.resolve(productId + "." + extension));
+  }
+
+  /**
+   * Checks an uploaded photo (present, at most 5MB, an allowed type whose bytes match it) and
+   * returns its lower-case extension.
+   */
+  public String validatedExtension(MultipartFile file) {
     if (file == null || file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An image file is required");
     if (file.getSize() > MAX_SIZE_BYTES) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image exceeds the maximum allowed size of 5MB");
-    // Only the extension is used (photos are stored as <productId>.<ext>). Avoid Path.of here:
+    // Only the extension is used (photos are stored under generated names). Avoid Path.of here:
     // it throws on client names that are illegal on the server's OS.
     String originalName = file.getOriginalFilename() == null ? "photo" : file.getOriginalFilename();
     String extension = extensionOf(originalName);
     if (!ALLOWED_EXTENSIONS.contains(extension)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported image type. Please upload a JPG, PNG, WEBP, or GIF file");
     if (!contentMatches(file, extension)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The file content is not a valid " + extension.toUpperCase() + " image");
-    delete(productId);
-    Path destination = root.resolve(productId + "." + extension);
+    return extension;
+  }
+
+  private void copy(MultipartFile file, Path destination) {
     try {
       Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
     } catch (IOException e) {
       throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store the uploaded image");
     }
+  }
+
+  // ---- extra gallery photos: <productId>-<photoId>.<ext> ----------------------------------------
+
+  /** Stores an already-validated gallery photo (see {@link #validatedExtension}). */
+  public void storeExtra(Long productId, Long photoId, String extension, MultipartFile file) {
+    copy(file, root.resolve(productId + "-" + photoId + "." + extension));
+  }
+
+  public Optional<Resource> findExtra(Long productId, Long photoId, String extension) {
+    Path path = root.resolve(productId + "-" + photoId + "." + extension);
+    return Files.isRegularFile(path) ? Optional.of(new FileSystemResource(path)) : Optional.empty();
+  }
+
+  public void deleteExtra(Long productId, Long photoId, String extension) {
+    try { Files.deleteIfExists(root.resolve(productId + "-" + photoId + "." + extension)); } catch (IOException ignored) { }
+  }
+
+  /** Removes every gallery photo file of a product (when the product itself is deleted). */
+  public void deleteExtras(Long productId) {
+    try (var stream = Files.list(root)) {
+      stream.filter(path -> path.getFileName().toString().startsWith(productId + "-")).forEach(path -> {
+        try { Files.deleteIfExists(path); } catch (IOException ignored) { }
+      });
+    } catch (IOException ignored) { }
   }
 
   /**
