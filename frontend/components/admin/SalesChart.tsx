@@ -19,8 +19,8 @@ const compact = (value: number) =>
   value >= 1000 ? `${(value / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : value.toLocaleString()
 
 /**
- * Revenue per day for the last 30 days: one bar per day, a single series in the brand colour
- * (so no legend; the heading names it). Hovering or focusing a bar shows that day's revenue and
+ * Orders value per day for the last 30 days: one bar per day, a single series in the brand colour
+ * (so no legend; the heading names it). Hovering or focusing a bar shows that day's orders value and
  * order count. Screen readers get the same figures as a table.
  */
 export function SalesChart({ days }: { days: DailySales[] }) {
@@ -34,7 +34,7 @@ export function SalesChart({ days }: { days: DailySales[] }) {
     <div className="sales-chart">
       <div className="sales-chart-head">
         <div>
-          <h3>Revenue, last 30 days</h3>
+          <h3>Orders value, last 30 days</h3>
           <p className="sales-chart-sub">{money(total)} from {orders} order{orders === 1 ? '' : 's'} · cancelled orders excluded</p>
         </div>
       </div>
@@ -83,8 +83,8 @@ export function SalesChart({ days }: { days: DailySales[] }) {
       {/* A table ignores the 1px width of .sr-only, so the hiding goes on a wrapper. */}
       <div className="sr-only">
         <table>
-          <caption>Revenue and orders per day, last 30 days</caption>
-          <thead><tr><th>Day</th><th>Orders</th><th>Revenue</th></tr></thead>
+          <caption>Orders value and orders per day, last 30 days</caption>
+          <thead><tr><th>Day</th><th>Orders</th><th>Orders value</th></tr></thead>
           <tbody>
             {days.map(day => <tr key={day.date}><td>{dayLabel(day.date, 'long')}</td><td>{day.orders}</td><td>{money(day.revenue)}</td></tr>)}
           </tbody>

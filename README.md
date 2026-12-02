@@ -29,7 +29,7 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - View custom print request status, accept or reject an admin quote
 
 **Admin**
-- Dashboard with key stats (products, orders, pending orders, open delivery problems, custom requests, revenue, average order rating, product reviews), a 30-day revenue chart with hover details, the 5 best sellers, and recent activity
+- Dashboard with key stats (products, orders, pending orders, open delivery problems, custom requests, total orders value, average order rating, product reviews), a 30-day orders value chart with hover details, the 5 best sellers, and recent activity
 - Full product CRUD with stock and category management, a main photo upload per product, and up to 8 extra gallery photos (upload several at once, reorder, remove)
 - Category CRUD (delete blocked while products still reference it)
 - Order list with a filter (delivery problems or any status), each order's receipt state and rating, and a View button for its detail page
@@ -187,7 +187,7 @@ A token only identifies the user: on every request the server re-reads the accou
 | GET | `/api/admin/custom-prints/{id}/file` | ADMIN | Download the uploaded model |
 | PUT | `/api/admin/custom-prints/{id}/quote` | ADMIN | Send a quote (`amount, notes`) |
 | PUT | `/api/admin/custom-prints/{id}/status` | ADMIN | Update production status |
-| GET | `/api/admin/dashboard` | ADMIN | Summary stats, revenue per day for 30 days, best sellers, recent activity |
+| GET | `/api/admin/dashboard` | ADMIN | Summary stats, orders value per day for 30 days, best sellers, recent activity |
 
 Errors are returned as consistent JSON: `{ "message", "status", "timestamp" }` (validation errors also include a per-field `errors` map). Stack traces are never exposed to clients.
 

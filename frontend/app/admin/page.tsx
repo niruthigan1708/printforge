@@ -79,7 +79,7 @@ export default function AdminDashboardPage() {
 
         <div className="stat-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="stat-label">Total Revenue</span>
+            <span className="stat-label">Total Orders Value</span>
             <DollarSign size={16} color="var(--accent-emerald)" />
           </div>
           <div className="stat-value" style={{ color: 'var(--accent-emerald)', fontSize: 22 }}>
