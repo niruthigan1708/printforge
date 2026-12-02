@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { acceptDialogs, ADMIN, failOnBrowserErrors, login, unique } from './support'
+import { ADMIN, failOnBrowserErrors, login, unique } from './support'
 
 test('an admin can create, rename and delete a category', async ({ page }) => {
   const assertNoErrors = failOnBrowserErrors(page)
-  acceptDialogs(page)
   await login(page, ADMIN)
   const name = unique('E2E Category')
 
@@ -20,6 +19,7 @@ test('an admin can create, rename and delete a category', async ({ page }) => {
   await expect(page.getByRole('cell', { name: `${name} Renamed`, exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: `Delete ${name} Renamed` }).click()
+  await page.getByRole('button', { name: 'Delete category' }).click()
   await expect(page.getByText(`Category "${name} Renamed" deleted.`)).toBeVisible()
   await expect(page.getByRole('cell', { name: `${name} Renamed` })).toHaveCount(0)
 
@@ -27,9 +27,9 @@ test('an admin can create, rename and delete a category', async ({ page }) => {
 })
 
 test('a category that still has products cannot be deleted', async ({ page }) => {
-  acceptDialogs(page)
   await login(page, ADMIN)
   await page.goto('/admin/categories')
   await page.getByRole('button', { name: 'Delete Gaming' }).click()
+  await page.getByRole('button', { name: 'Delete category' }).click()
   await expect(page.getByText(/still has products/)).toBeVisible()
 })

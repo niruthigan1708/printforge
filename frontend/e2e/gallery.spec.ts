@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptDialogs, ADMIN, failOnBrowserErrors, login } from './support'
+import { ADMIN, failOnBrowserErrors, login } from './support'
 
 /** A real 1x1 PNG, so the browser can show it. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
@@ -10,6 +10,7 @@ async function clearGallery(admin: Page) {
   while (await removeButtons.count() > 0) {
     const before = await removeButtons.count()
     await removeButtons.first().click()
+    await admin.getByRole('button', { name: 'Remove', exact: true }).click()
     await expect(removeButtons).toHaveCount(before - 1)
   }
 }
@@ -19,7 +20,6 @@ test('the studio adds gallery photos and shoppers browse them full screen', asyn
   const shopper = await (await browser.newContext()).newPage()
   const adminErrors = failOnBrowserErrors(admin)
   const shopperErrors = failOnBrowserErrors(shopper)
-  acceptDialogs(admin)
   await login(admin, ADMIN)
 
   // The studio adds two photos to product 1, then moves the second one first.

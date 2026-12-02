@@ -8,6 +8,7 @@ import { money, type Page, type Product } from '../../../lib/types'
 import { Pagination } from '../../../components/Pagination'
 import { placeholderImage } from '../../../lib/placeholder'
 import { TableSkeleton } from '../../../components/Skeleton'
+import { InlineConfirm } from '../../../components/InlineConfirm'
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
@@ -44,8 +45,11 @@ export default function AdminProductsPage() {
     return () => { stale = true }
   }, [pageNumber, reloadToken])
 
+  // The product whose delete button was pressed, waiting for its on-page confirmation.
+  const [confirmingId, setConfirmingId] = useState<number | null>(null)
+
   async function remove(product: Product) {
-    if (!confirm(`Delete "${product.name}"? If it appears in past orders it will be archived (hidden from the shop) instead.`)) return
+    setConfirmingId(null)
     try {
       const result = await api.del<{ archived: boolean; message: string }>(`/products/${product.id}`)
       setNotice(result?.archived
@@ -140,12 +144,22 @@ export default function AdminProductsPage() {
                       <button
                         className="icon-btn"
                         aria-label={`Delete ${product.name}`}
-                        onClick={() => remove(product)}
+                        onClick={() => { setError(''); setConfirmingId(product.id) }}
                         title="Delete product"
                       >
                         <Trash2 size={16} color="var(--accent-red)" />
                       </button>
                     </div>
+                    {confirmingId === product.id && (
+                      <InlineConfirm
+                        compact
+                        danger
+                        message={<>Delete &ldquo;{product.name}&rdquo;? If it appears in past orders it is archived (hidden from the shop) instead.</>}
+                        confirmLabel="Delete product"
+                        onConfirm={() => remove(product)}
+                        onCancel={() => setConfirmingId(null)}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}

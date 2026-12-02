@@ -4,6 +4,7 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ImagePlus, Trash2 } from 'lucide-react'
 import { api, ApiError, productImageUrl, productPhotoUrl } from '../../lib/api'
 import type { Product, ProductPhoto } from '../../lib/types'
+import { InlineConfirm } from '../InlineConfirm'
 
 const MAX_PHOTOS = 8
 
@@ -49,8 +50,11 @@ export function ProductPhotosEditor({ product }: { product: Product }) {
     setBusy(false)
   }
 
+  // The photo whose remove button was pressed, waiting for its on-page confirmation.
+  const [confirmingId, setConfirmingId] = useState<number | null>(null)
+
   async function remove(photo: ProductPhoto) {
-    if (!confirm('Remove this photo from the gallery?')) return
+    setConfirmingId(null)
     setBusy(true)
     setError('')
     try {
@@ -112,13 +116,26 @@ export function ProductPhotosEditor({ product }: { product: Product }) {
               <button type="button" className="icon-btn" disabled={busy || index === 0} onClick={() => move(index, -1)} aria-label={`Move photo ${index + 1} earlier`}>
                 <ArrowLeft size={14} />
               </button>
-              <button type="button" className="icon-btn" disabled={busy} onClick={() => remove(photo)} aria-label={`Remove photo ${index + 1}`}>
+              <button type="button" className="icon-btn" disabled={busy} onClick={() => setConfirmingId(photo.id)} aria-label={`Remove photo ${index + 1}`}>
                 <Trash2 size={14} />
               </button>
               <button type="button" className="icon-btn" disabled={busy || index === photos.length - 1} onClick={() => move(index, 1)} aria-label={`Move photo ${index + 1} later`}>
                 <ArrowRight size={14} />
               </button>
             </div>
+            {confirmingId === photo.id && (
+              <div style={{ padding: '0 6px 6px' }}>
+                <InlineConfirm
+                  compact
+                  danger
+                  busy={busy}
+                  message="Remove this photo?"
+                  confirmLabel="Remove"
+                  onConfirm={() => remove(photo)}
+                  onCancel={() => setConfirmingId(null)}
+                />
+              </div>
+            )}
           </figure>
         ))}
       </div>

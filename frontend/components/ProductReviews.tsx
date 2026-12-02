@@ -9,6 +9,7 @@ import { useCountUp } from '../lib/count-up'
 import { useFlip } from '../lib/flip'
 import { api, ApiError } from '../lib/api'
 import type { MyReview, Page, Review } from '../lib/types'
+import { InlineConfirm } from './InlineConfirm'
 
 const PAGE_SIZE = 5
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
@@ -99,8 +100,10 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
     }
   }
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
   async function remove() {
-    if (!confirm('Delete your review?')) return
+    setConfirmingDelete(false)
     setBusy(true)
     setError('')
     try {
@@ -152,8 +155,20 @@ export function ProductReviews({ productId, average, count, onRatingChange }: {
             {own.comment && <p className="review-text">{own.comment}</p>}
             <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
               <button className="btn secondary btn-sm" onClick={startEditing} disabled={busy}><Pencil size={14} /> Edit</button>
-              <button className="btn secondary btn-sm" onClick={remove} disabled={busy}><Trash2 size={14} /> Delete</button>
+              <button className="btn secondary btn-sm" onClick={() => { setError(''); setConfirmingDelete(true) }} disabled={busy || confirmingDelete}><Trash2 size={14} /> Delete</button>
             </div>
+            {confirmingDelete && (
+              <InlineConfirm
+                compact
+                danger
+                busy={busy}
+                message="Delete your review? This cannot be undone."
+                confirmLabel="Delete review"
+                cancelLabel="Keep it"
+                onConfirm={remove}
+                onCancel={() => setConfirmingDelete(false)}
+              />
+            )}
           </div>
         )}
         {user && mine?.canReview && !own && !editing && (

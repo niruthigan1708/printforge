@@ -2286,22 +2286,6 @@ html.theme-collapse::view-transition-new(root) {
 }
 .tracker-step.problem .tracker-label { color: var(--accent-amber-text); }
 
-/* ---------- Product photos "print" in, layer by layer (components/PrintReveal.tsx) ----------
-   The photo is uncovered bottom-up in steps by a Web Animation; this is the nozzle line that
-   rides up just ahead of it. It only exists while a photo is printing. */
-.print-nozzle {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 2px;
-  margin-top: -1px;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--accent-primary) 12%, #FFD2B0 50%, var(--accent-primary) 88%, transparent);
-  box-shadow: 0 0 10px 2px rgba(255, 92, 0, 0.55), 0 0 26px 6px rgba(255, 92, 0, 0.22);
-}
-
 /* ---------- Ratings come alive ---------- */
 /* Read-only stars sweep in when they first appear and glide when the value changes. */
 .stars-filled {
@@ -2872,3 +2856,29 @@ html.theme-collapse::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .lightbox, .lightbox-img { animation: none; }
 }
+
+/* ---------- On-page confirmations (components/InlineConfirm.tsx), instead of browser pop-ups ---------- */
+.inline-confirm {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-amber);
+  border-radius: var(--radius-md);
+  background: var(--accent-amber-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  text-align: left;
+  animation: inlineConfirmIn 0.2s ease;
+}
+.inline-confirm.danger { border-color: var(--accent-red); background: var(--accent-red-subtle); }
+.inline-confirm-message { display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
+.inline-confirm-message svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-amber-text); }
+.inline-confirm.danger .inline-confirm-message svg { color: var(--accent-red-text); }
+.inline-confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.inline-confirm label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.inline-confirm input { padding: 8px 10px; border: 1px solid var(--border-medium); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-size: 13px; }
+.inline-confirm.compact { gap: 6px; padding: 8px 10px; font-size: 12px; margin-top: 6px; }
+.inline-confirm.compact .btn { padding: 5px 10px; font-size: 12px; }
+@keyframes inlineConfirmIn { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .inline-confirm { animation: none; } }

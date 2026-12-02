@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptDialogs, ADMIN, CUSTOMER, failOnBrowserErrors, login, unique } from './support'
+import { ADMIN, CUSTOMER, failOnBrowserErrors, login, unique } from './support'
 
 async function placeOrder(page: Page): Promise<string> {
   await page.goto('/products/2')
@@ -20,6 +20,7 @@ async function setStatus(admin: Page, status: string, tracking?: string) {
   await admin.getByLabel('New status').selectOption(status)
   if (tracking) await admin.getByLabel('Tracking number').fill(tracking)
   await admin.getByRole('button', { name: 'Update status' }).click()
+  await admin.getByRole('button', { name: `Move to ${status}` }).click()
   await expect(admin.getByText(`updated to ${status}`)).toBeVisible()
 }
 
@@ -30,8 +31,6 @@ test('a lost order is sent again, then rated, and its product reviewed and moder
   const admin = await (await browser.newContext()).newPage()
   const customerErrors = failOnBrowserErrors(customer)
   const adminErrors = failOnBrowserErrors(admin)
-  acceptDialogs(customer)
-  acceptDialogs(admin)
   await login(customer, CUSTOMER)
   await login(admin, ADMIN)
 
@@ -63,6 +62,7 @@ test('a lost order is sent again, then rated, and its product reviewed and moder
   await admin.getByLabel('New tracking number').fill(secondTracking)
   await admin.getByLabel(/Message to the customer/).fill('Sorry, the courier lost the first parcel.')
   await admin.getByRole('button', { name: 'Send again' }).click()
+  await admin.getByRole('button', { name: 'Yes, send it again' }).click()
   await expect(admin.getByText(`Order ${orderNumber} sent again`)).toBeVisible()
   await expect(admin.locator('.tracking-number', { hasText: secondTracking })).toBeVisible()
 
@@ -77,6 +77,7 @@ test('a lost order is sent again, then rated, and its product reviewed and moder
   await setStatus(admin, 'DELIVERED')
   await customer.reload()
   await customer.getByRole('button', { name: 'Yes, I received it' }).click()
+  await customer.getByRole('button', { name: 'Confirm receipt' }).click()
   await customer.getByRole('radiogroup', { name: 'Order rating' }).getByRole('radio', { name: '4 stars' }).click()
   await customer.getByLabel('Comment (optional)').fill('Second parcel came quickly.')
   await customer.getByRole('button', { name: 'Send feedback' }).click()
@@ -91,6 +92,7 @@ test('a lost order is sent again, then rated, and its product reviewed and moder
   const deleteOld = customer.getByRole('button', { name: 'Delete' })
   if (await deleteOld.isVisible()) {
     await deleteOld.click()
+    await customer.getByRole('button', { name: 'Delete review' }).click()
     await expect(customer.getByRole('button', { name: 'Write a review' })).toBeVisible()
   }
   const reviewText = `Crisp layers and a clean finish ${unique('r')}`
@@ -113,6 +115,7 @@ test('a lost order is sent again, then rated, and its product reviewed and moder
 
   // Clean up so later runs start the same way.
   await customer.getByRole('button', { name: 'Delete' }).click()
+  await customer.getByRole('button', { name: 'Delete review' }).click()
   await expect(customer.getByRole('button', { name: 'Write a review' })).toBeVisible()
 
   customerErrors()

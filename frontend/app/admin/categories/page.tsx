@@ -5,6 +5,7 @@ import { Check, Edit, Plus, Trash2, X } from 'lucide-react'
 import { api, ApiError } from '../../../lib/api'
 import type { Category } from '../../../lib/types'
 import { TableSkeleton } from '../../../components/Skeleton'
+import { InlineConfirm } from '../../../components/InlineConfirm'
 
 type Draft = { name: string; description: string }
 const EMPTY: Draft = { name: '', description: '' }
@@ -64,8 +65,11 @@ export default function AdminCategoriesPage() {
     }
   }
 
+  // The category whose delete button was pressed, waiting for its on-page confirmation.
+  const [confirmingId, setConfirmingId] = useState<number | null>(null)
+
   async function remove(category: Category) {
-    if (!confirm(`Delete the category "${category.name}"? This only works while no products use it.`)) return
+    setConfirmingId(null)
     setError('')
     setBusyId(category.id)
     try {
@@ -142,10 +146,21 @@ export default function AdminCategoriesPage() {
                     <button className="btn btn-sm secondary" onClick={() => { setEditingId(category.id); setEditDraft({ name: category.name, description: category.description || '' }) }}>
                       <Edit size={14} /> Edit
                     </button>
-                    <button className="icon-btn" aria-label={`Delete ${category.name}`} title="Delete" disabled={busyId === category.id} onClick={() => remove(category)}>
+                    <button className="icon-btn" aria-label={`Delete ${category.name}`} title="Delete" disabled={busyId === category.id} onClick={() => { setError(''); setConfirmingId(category.id) }}>
                       <Trash2 size={16} />
                     </button>
                     </div>
+                    {confirmingId === category.id && (
+                      <InlineConfirm
+                        compact
+                        danger
+                        busy={busyId === category.id}
+                        message={<>Delete the category &ldquo;{category.name}&rdquo;? This only works while no products use it.</>}
+                        confirmLabel="Delete category"
+                        onConfirm={() => remove(category)}
+                        onCancel={() => setConfirmingId(null)}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}

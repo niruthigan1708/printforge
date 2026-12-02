@@ -14,6 +14,7 @@ import { RequireAuth } from '../../../lib/guards'
 import { api, ApiError } from '../../../lib/api'
 import { money, type Order } from '../../../lib/types'
 import { CardListSkeleton } from '../../../components/Skeleton'
+import { InlineConfirm } from '../../../components/InlineConfirm'
 
 function OrderDetail() {
   const params = useParams<{ id: string }>()
@@ -21,9 +22,11 @@ function OrderDetail() {
   const [error, setError] = useState('')
   const [cancelling, setCancelling] = useState(false)
   const [cancelError, setCancelError] = useState('')
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
 
   async function cancel() {
-    if (!order || !confirm(`Cancel order ${order.orderNumber}? This cannot be undone.`)) return
+    if (!order) return
+    setConfirmingCancel(false)
     setCancelling(true)
     setCancelError('')
     try {
@@ -116,10 +119,24 @@ function OrderDetail() {
           {/* The server decides whether the order can still be cancelled (only while PENDING). */}
           {order.canCancel && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
-              <button className="btn secondary" disabled={cancelling} onClick={cancel}>
-                <XCircle size={16} /> {cancelling ? 'Cancelling…' : 'Cancel Order'}
-              </button>
-              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>You can cancel until the studio confirms your order.</span>
+              {confirmingCancel ? (
+                <InlineConfirm
+                  danger
+                  busy={cancelling}
+                  message={<>Cancel order {order.orderNumber}? This cannot be undone.</>}
+                  confirmLabel="Yes, cancel order"
+                  cancelLabel="Keep order"
+                  onConfirm={cancel}
+                  onCancel={() => setConfirmingCancel(false)}
+                />
+              ) : (
+                <>
+                  <button className="btn secondary" disabled={cancelling} onClick={() => { setCancelError(''); setConfirmingCancel(true) }}>
+                    <XCircle size={16} /> Cancel Order
+                  </button>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>You can cancel until the studio confirms your order.</span>
+                </>
+              )}
             </div>
           )}
           {cancelError && <div className="alert alert-error" style={{ marginTop: 16 }}>{cancelError}</div>}

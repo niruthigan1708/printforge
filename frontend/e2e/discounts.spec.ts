@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { acceptDialogs, ADMIN, CUSTOMER, failOnBrowserErrors, login, unique } from './support'
+import { ADMIN, CUSTOMER, failOnBrowserErrors, login, unique } from './support'
 
 test('the studio creates a discount code, a customer uses it, and a switched-off code stops working', async ({ browser }) => {
   test.setTimeout(120_000)
@@ -7,8 +7,6 @@ test('the studio creates a discount code, a customer uses it, and a switched-off
   const admin = await (await browser.newContext()).newPage()
   const customerErrors = failOnBrowserErrors(customer)
   const adminErrors = failOnBrowserErrors(admin)
-  acceptDialogs(customer)
-  acceptDialogs(admin)
   await login(customer, CUSTOMER)
   await login(admin, ADMIN)
 

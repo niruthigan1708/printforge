@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { acceptDialogs, CUSTOMER, failOnBrowserErrors, login } from './support'
+import { CUSTOMER, failOnBrowserErrors, login } from './support'
 
 test('a customer can buy a product, track the order and cancel it', async ({ page }) => {
   const assertNoErrors = failOnBrowserErrors(page)
-  acceptDialogs(page)
   await login(page, CUSTOMER)
 
   await page.goto('/products/1')
@@ -26,6 +25,7 @@ test('a customer can buy a product, track the order and cancel it', async ({ pag
   await page.getByRole('link', { name: orderNumber }).first().click()
   await expect(page.getByText('PENDING').first()).toBeVisible()
   await page.getByRole('button', { name: 'Cancel Order' }).click()
+  await page.getByRole('button', { name: 'Yes, cancel order' }).click()
   await expect(page.getByText('CANCELLED').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cancel Order' })).toHaveCount(0)
 

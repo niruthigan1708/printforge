@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react'
 import { AlertTriangle, PackageCheck, Truck } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
 import type { Order } from '../lib/types'
+import { InlineConfirm } from './InlineConfirm'
 
 const dateTime = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
@@ -17,6 +18,7 @@ export function DeliveryPanel({ order, onChange }: { order: Order; onChange: (or
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [reporting, setReporting] = useState(false)
+  const [confirmingReceipt, setConfirmingReceipt] = useState(false)
   const [note, setNote] = useState('')
 
   async function run(action: () => Promise<Order>) {
@@ -34,7 +36,7 @@ export function DeliveryPanel({ order, onChange }: { order: Order; onChange: (or
   }
 
   function confirmReceipt() {
-    if (!confirm('Confirm that you received this order? You will no longer be able to report a delivery problem online.')) return
+    setConfirmingReceipt(false)
     run(() => api.put<Order>(`/orders/${order.id}/received`))
   }
 
@@ -82,16 +84,25 @@ export function DeliveryPanel({ order, onChange }: { order: Order; onChange: (or
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             {order.canConfirmReceipt && (
-              <button className="btn btn-primary" disabled={busy} onClick={confirmReceipt}>
+              <button className="btn btn-primary" disabled={busy || confirmingReceipt} onClick={() => { setError(''); setReporting(false); setConfirmingReceipt(true) }}>
                 <PackageCheck size={16} /> Yes, I received it
               </button>
             )}
             {order.canReportIssue && !reporting && (
-              <button className="btn secondary" disabled={busy} onClick={() => setReporting(true)}>
+              <button className="btn secondary" disabled={busy} onClick={() => { setConfirmingReceipt(false); setReporting(true) }}>
                 <AlertTriangle size={16} /> I haven&apos;t received it
               </button>
             )}
           </div>
+          {confirmingReceipt && (
+            <InlineConfirm
+              busy={busy}
+              message="Confirm that you received this order? You will no longer be able to report a delivery problem online."
+              confirmLabel="Confirm receipt"
+              onConfirm={confirmReceipt}
+              onCancel={() => setConfirmingReceipt(false)}
+            />
+          )}
           {reporting && (
             <form onSubmit={report} className="report-form">
               <label>

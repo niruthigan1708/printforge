@@ -10,6 +10,7 @@ import { money, type Order, type OrderStatus, type Page } from '../../../lib/typ
 import { Pagination } from '../../../components/Pagination'
 import { TableSkeleton } from '../../../components/Skeleton'
 import { flashRow } from '../../../lib/flash-row'
+import { InlineConfirm } from '../../../components/InlineConfirm'
 
 type Filter = '' | 'PROBLEMS' | OrderStatus
 
@@ -62,19 +63,13 @@ export default function AdminOrdersPage() {
     setPageNumber(0)
   }
 
-  async function updateStatus(order: Order, status: OrderStatus) {
-    // Orders only move forward, so a mistaken change cannot be reverted.
-    const prompt = status === 'CANCELLED'
-      ? `Cancel order ${order.orderNumber}? Its items will be returned to stock. This cannot be undone.`
-      : `Move order ${order.orderNumber} to ${status}? Orders cannot be moved back to an earlier status.`
-    let trackingNumber: string | undefined
-    if (status === 'SHIPPED') {
-      // An order can only be delivered after it ships, and shipping needs a tracking number.
-      const entered = window.prompt(`Tracking number for order ${order.orderNumber}:`)
-      if (entered === null) return
-      if (!entered.trim()) { setError('A tracking number is required to mark an order as shipped.'); return }
-      trackingNumber = entered.trim()
-    } else if (!confirm(prompt)) return
+  // A status picked in a row waits here until it is confirmed in that row (orders only move
+  // forward, so a mistaken change cannot be undone). Shipping also needs a tracking number.
+  const [pending, setPending] = useState<{ orderId: number; status: OrderStatus; tracking: string } | null>(null)
+
+  async function updateStatus(order: Order, status: OrderStatus, tracking?: string) {
+    const trackingNumber = status === 'SHIPPED' ? tracking?.trim() : undefined
+    if (status === 'SHIPPED' && !trackingNumber) { setError('A tracking number is required to mark an order as shipped.'); return }
     setUpdatingId(order.id)
     setError('')
     try {
@@ -82,6 +77,7 @@ export default function AdminOrdersPage() {
       setOrders(current => current.map(item => (item.id === order.id ? updated : item)))
       // Light the row up in its new status's colour once React has painted the change.
       requestAnimationFrame(() => flashRow(document.querySelector(`tr[data-order-id="${order.id}"]`), updated.status))
+      setPending(null)
       setNotice(`Order ${order.orderNumber} updated to ${status}`)
       setTimeout(() => setNotice(''), 3000)
     } catch (err) {
@@ -168,9 +164,14 @@ export default function AdminOrdersPage() {
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <select
                       className="status-select"
-                      value={order.status}
+                      aria-label={`Status of order ${order.orderNumber}`}
+                      value={pending?.orderId === order.id ? pending.status : order.status}
                       disabled={updatingId === order.id || order.nextStatuses.length === 0}
-                      onChange={e => updateStatus(order, e.target.value as OrderStatus)}
+                      onChange={e => {
+                        const status = e.target.value as OrderStatus
+                        setError('')
+                        setPending(status === order.status ? null : { orderId: order.id, status, tracking: '' })
+                      }}
                       style={{ minWidth: 140, padding: '8px 12px' }}
                     >
                       {/* Only the current status plus the moves the server allows. */}
@@ -184,6 +185,34 @@ export default function AdminOrdersPage() {
                       <Eye size={14} /> View
                     </Link>
                     </div>
+                    {pending?.orderId === order.id && (
+                      <InlineConfirm
+                        compact
+                        danger={pending.status === 'CANCELLED'}
+                        busy={updatingId === order.id}
+                        disabled={pending.status === 'SHIPPED' && !pending.tracking.trim()}
+                        message={pending.status === 'CANCELLED'
+                          ? <>Cancel order {order.orderNumber}? Its items go back to stock. This cannot be undone.</>
+                          : <>Move {order.orderNumber} to <b>{pending.status}</b>? Orders cannot move back to an earlier status.</>}
+                        confirmLabel={pending.status === 'CANCELLED' ? 'Cancel order' : `Move to ${pending.status}`}
+                        cancelLabel={pending.status === 'CANCELLED' ? 'Keep order' : 'Cancel'}
+                        onConfirm={() => updateStatus(order, pending.status, pending.tracking)}
+                        onCancel={() => setPending(null)}
+                      >
+                        {pending.status === 'SHIPPED' && (
+                          <label>
+                            Tracking number
+                            <input
+                              value={pending.tracking}
+                              maxLength={100}
+                              placeholder="e.g. LK123456789"
+                              onChange={e => setPending({ ...pending, tracking: e.target.value })}
+                              onKeyDown={e => { if (e.key === 'Enter' && pending.tracking.trim()) updateStatus(order, pending.status, pending.tracking) }}
+                            />
+                          </label>
+                        )}
+                      </InlineConfirm>
+                    )}
                   </td>
                 </tr>
               ))}

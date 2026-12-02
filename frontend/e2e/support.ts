@@ -18,21 +18,23 @@ export async function login(page: Page, user: { email: string; password: string 
   await expect(page).not.toHaveURL(/\/login/)
 }
 
-/** Fails the test on any page error or console error (which includes CSP violations). */
+/**
+ * Fails the test on any page error, console error (which includes CSP violations) or browser
+ * pop-up. The app asks for confirmation on the page itself, never with alert/confirm/prompt.
+ */
 export function failOnBrowserErrors(page: Page) {
   const problems: string[] = []
   page.on('pageerror', error => problems.push(`pageerror: ${error.message}`))
+  page.on('dialog', dialog => {
+    problems.push(`pop-up: ${dialog.type()} "${dialog.message()}"`)
+    dialog.dismiss().catch(() => {})
+  })
   page.on('console', message => {
     // Expected 4xx answers (e.g. checking a signed-out session, or a refused discount code) are
     // logged by the browser too.
     if (message.type() === 'error' && !/status of 40[0134]/.test(message.text())) problems.push(`console: ${message.text()}`)
   })
   return () => expect(problems, 'browser errors').toEqual([])
-}
-
-/** Accepts the confirm() dialogs the app shows before irreversible actions. */
-export function acceptDialogs(page: Page) {
-  page.on('dialog', dialog => dialog.accept())
 }
 
 /**

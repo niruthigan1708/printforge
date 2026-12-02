@@ -10,6 +10,7 @@ import { OrderHistory } from '../../../../components/OrderHistory'
 import { api, ApiError } from '../../../../lib/api'
 import { money, type Order, type OrderStatus } from '../../../../lib/types'
 import { CardListSkeleton } from '../../../../components/Skeleton'
+import { InlineConfirm } from '../../../../components/InlineConfirm'
 
 const dateTime = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -19,6 +20,8 @@ export default function AdminOrderDetailPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  // Which action is waiting for its on-page confirmation (orders only move forward).
+  const [confirming, setConfirming] = useState<'status' | 'reship' | null>(null)
   const [nextStatus, setNextStatus] = useState<OrderStatus | ''>('')
   const [trackingNumber, setTrackingNumber] = useState('')
   const [note, setNote] = useState('')
@@ -38,13 +41,13 @@ export default function AdminOrderDetailPage() {
     setTimeout(() => setNotice(''), 3000)
   }
 
-  async function updateStatus(event: FormEvent) {
+  function askUpdateStatus(event: FormEvent) {
     event.preventDefault()
+    if (order && nextStatus) { setError(''); setConfirming('status') }
+  }
+
+  async function updateStatus() {
     if (!order || !nextStatus) return
-    const prompt = nextStatus === 'CANCELLED'
-      ? `Cancel order ${order.orderNumber}? Its items will be returned to stock. This cannot be undone.`
-      : `Move order ${order.orderNumber} to ${nextStatus}? Orders cannot be moved back to an earlier status.`
-    if (!confirm(prompt)) return
     setBusy(true)
     setError('')
     try {
@@ -56,6 +59,7 @@ export default function AdminOrderDetailPage() {
       setNextStatus('')
       setTrackingNumber('')
       setNote('')
+      setConfirming(null)
       done(updated, `Order ${updated.orderNumber} updated to ${updated.status}`)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not update this order status.')
@@ -80,16 +84,20 @@ export default function AdminOrderDetailPage() {
     }
   }
 
-  async function reship(event: FormEvent) {
+  function askReship(event: FormEvent) {
     event.preventDefault()
+    if (order) { setError(''); setConfirming('reship') }
+  }
+
+  async function reship() {
     if (!order) return
-    if (!confirm(`Send order ${order.orderNumber} again with tracking number ${reshipTracking.trim()}? It goes back to Shipped and the customer's report is closed.`)) return
     setBusy(true)
     setError('')
     try {
       const updated = await api.put<Order>(`/admin/orders/${order.id}/reship`, { trackingNumber: reshipTracking, note: reshipNote })
       setReshipTracking('')
       setReshipNote('')
+      setConfirming(null)
       done(updated, `Order ${updated.orderNumber} sent again`)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not send this order again.')
@@ -149,7 +157,7 @@ export default function AdminOrderDetailPage() {
 
           {/* Or, if the parcel is lost: ship it again. Delivering it again restarts the customer's window. */}
           {order.canReship && (
-            <form onSubmit={reship} className="reship-form">
+            <form onSubmit={askReship} className="reship-form">
               <h4 style={{ fontSize: 15, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <RefreshCw size={15} /> Or send it again
               </h4>
@@ -166,9 +174,19 @@ export default function AdminOrderDetailPage() {
                   <input maxLength={2000} value={reshipNote} onChange={e => setReshipNote(e.target.value)} placeholder="e.g. Sorry, the courier lost the first parcel." />
                 </label>
               </div>
-              <button className="btn secondary" type="submit" disabled={busy || !reshipTracking.trim()} style={{ width: 'max-content' }}>
-                <Truck size={15} /> {busy ? 'Saving…' : 'Send again'}
-              </button>
+              {confirming === 'reship' ? (
+                <InlineConfirm
+                  busy={busy}
+                  message={<>Send {order.orderNumber} again with tracking number <b>{reshipTracking.trim()}</b>? It goes back to Shipped and the customer&apos;s report is closed.</>}
+                  confirmLabel="Yes, send it again"
+                  onConfirm={reship}
+                  onCancel={() => setConfirming(null)}
+                />
+              ) : (
+                <button className="btn secondary" type="submit" disabled={busy || !reshipTracking.trim()} style={{ width: 'max-content' }}>
+                  <Truck size={15} /> Send again
+                </button>
+              )}
             </form>
           )}
         </div>
@@ -193,11 +211,11 @@ export default function AdminOrderDetailPage() {
         {order.nextStatuses.length === 0 ? (
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>This order is {order.status} and can no longer change.</p>
         ) : (
-          <form onSubmit={updateStatus} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form onSubmit={askUpdateStatus} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="form-grid-2">
               <label>
                 New status
-                <select className="status-select" required value={nextStatus} onChange={e => setNextStatus(e.target.value as OrderStatus)}>
+                <select className="status-select" required value={nextStatus} onChange={e => { setNextStatus(e.target.value as OrderStatus); setConfirming(null) }}>
                   <option value="" disabled>Choose…</option>
                   {order.nextStatuses.map(status => <option key={status} value={status}>{status}</option>)}
                 </select>
@@ -218,9 +236,23 @@ export default function AdminOrderDetailPage() {
               Note (optional, shown to the customer in the order history)
               <textarea rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} />
             </label>
-            <button className="btn btn-primary" type="submit" disabled={busy || !nextStatus || (shipping && !trackingNumber.trim())} style={{ width: 'max-content' }}>
-              <Send size={15} /> {busy ? 'Saving…' : 'Update status'}
-            </button>
+            {confirming === 'status' && nextStatus ? (
+              <InlineConfirm
+                busy={busy}
+                danger={nextStatus === 'CANCELLED'}
+                message={nextStatus === 'CANCELLED'
+                  ? <>Cancel order {order.orderNumber}? Its items go back to stock. This cannot be undone.</>
+                  : <>Move {order.orderNumber} to <b>{nextStatus}</b>? Orders cannot move back to an earlier status.</>}
+                confirmLabel={nextStatus === 'CANCELLED' ? 'Cancel order' : `Move to ${nextStatus}`}
+                cancelLabel={nextStatus === 'CANCELLED' ? 'Keep order' : 'Cancel'}
+                onConfirm={updateStatus}
+                onCancel={() => setConfirming(null)}
+              />
+            ) : (
+              <button className="btn btn-primary" type="submit" disabled={busy || !nextStatus || (shipping && !trackingNumber.trim())} style={{ width: 'max-content' }}>
+                <Send size={15} /> Update status
+              </button>
+            )}
           </form>
         )}
       </div>

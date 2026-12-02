@@ -6,6 +6,7 @@ import { Upload, CheckCircle2, AlertCircle, ArrowLeft, Image as ImageIcon } from
 import Link from 'next/link'
 import { api, ApiError, productImageUrl } from '../../lib/api'
 import type { Category, Product } from '../../lib/types'
+import { InlineConfirm } from '../InlineConfirm'
 
 type ProductFormValues = {
   name: string
@@ -51,6 +52,8 @@ export function ProductForm({ product }: { product?: Product }) {
   const [loadedEditVersion, setLoadedEditVersion] = useState<number | null>(product ? product.editVersion : null)
   // 'edit': another admin changed the product; 'stock': only the stock moved (orders).
   const [conflict, setConflict] = useState<'edit' | 'stock' | null>(null)
+  // Loading the other admin's version discards this form's edits, so it asks on the page first.
+  const [confirmingReload, setConfirmingReload] = useState(false)
 
   useEffect(() => {
     api.get<Category[]>('/categories').then(setCategories).catch(() => {})
@@ -132,7 +135,7 @@ export function ProductForm({ product }: { product?: Product }) {
   /** After another admin's save: replace the form with their version (this admin's edits are discarded). */
   async function reloadProduct() {
     if (!product) return
-    if (!confirm('Load the latest version of this product? Your unsaved changes in this form will be replaced.')) return
+    setConfirmingReload(false)
     try {
       const [latest, list] = await Promise.all([api.get<Product>(`/admin/products/${product.id}`), api.get<Category[]>('/categories')])
       fillFrom(latest, list)
@@ -234,9 +237,19 @@ export function ProductForm({ product }: { product?: Product }) {
               </button>
             )}
             {conflict === 'edit' && (
-              <button type="button" className="link-btn" onClick={reloadProduct} style={{ marginLeft: 8 }}>
+              <button type="button" className="link-btn" onClick={() => setConfirmingReload(true)} style={{ marginLeft: 8 }}>
                 Load their version
               </button>
+            )}
+            {conflict === 'edit' && confirmingReload && (
+              <InlineConfirm
+                compact
+                message="Load the latest version of this product? Your unsaved changes in this form will be replaced."
+                confirmLabel="Load their version"
+                cancelLabel="Keep my changes"
+                onConfirm={reloadProduct}
+                onCancel={() => setConfirmingReload(false)}
+              />
             )}
           </div>
         )}

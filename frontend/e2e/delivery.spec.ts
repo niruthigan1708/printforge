@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptDialogs, ADMIN, CUSTOMER, failOnBrowserErrors, login, unique } from './support'
+import { ADMIN, CUSTOMER, failOnBrowserErrors, login, unique } from './support'
 
 async function placeOrder(page: Page): Promise<string> {
   await page.goto('/products/2')
@@ -21,8 +21,6 @@ test('an order is only delivered after shipping, and the customer can report and
   const admin = await (await browser.newContext()).newPage()
   const customerErrors = failOnBrowserErrors(customer)
   const adminErrors = failOnBrowserErrors(admin)
-  acceptDialogs(customer)
-  acceptDialogs(admin)
   await login(customer, CUSTOMER)
   await login(admin, ADMIN)
 
@@ -38,9 +36,11 @@ test('an order is only delivered after shipping, and the customer can report and
   await expect(admin.getByRole('button', { name: 'Update status' })).toBeDisabled()
   await admin.getByLabel('Tracking number').fill(tracking)
   await admin.getByRole('button', { name: 'Update status' }).click()
+  await admin.getByRole('button', { name: 'Move to SHIPPED' }).click()
   await expect(admin.getByText(`${orderNumber} updated to SHIPPED`)).toBeVisible()
   await status.selectOption('DELIVERED')
   await admin.getByRole('button', { name: 'Update status' }).click()
+  await admin.getByRole('button', { name: 'Move to DELIVERED' }).click()
   await expect(admin.getByText(`${orderNumber} updated to DELIVERED`)).toBeVisible()
 
   // The customer sees the tracking number and reports that nothing arrived.
@@ -65,6 +65,7 @@ test('an order is only delivered after shipping, and the customer can report and
   await customer.reload()
   await expect(customer.getByText(/The courier re-delivered it this morning/).first()).toBeVisible()
   await customer.getByRole('button', { name: 'Yes, I received it' }).click()
+  await customer.getByRole('button', { name: 'Confirm receipt' }).click()
   await expect(customer.getByText(/You confirmed this order arrived/)).toBeVisible()
   await expect(customer.getByRole('button', { name: "I haven't received it" })).toHaveCount(0)
   await expect(customer.locator('.history-title')).toHaveText([
