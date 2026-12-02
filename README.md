@@ -6,6 +6,8 @@ PrintForge is a full-stack e-commerce platform for a 3D-printing studio. Custome
 
 Built as a realistic, portfolio-quality MVP — clean layered architecture, real authentication and authorization, no unnecessary complexity (no microservices, no payment gateway, no automated STL analysis).
 
+![PrintForge in action: product photos printing in layer by layer, the product gallery, adding to the cart, placing an order, the studio dashboard and the dark theme](screenshots/demo.gif)
+
 ## Features
 
 **Customer**
@@ -38,21 +40,35 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 
 ## Screenshots
 
-Captured from a disposable local stack with the seeded demo data only (demo accounts, generated placeholder product photos, orders placed by the end-to-end tests).
+Captured from a disposable local copy of the stack with generated demo data (demo customers, orders spread over the last month, reviews and discount codes). No real customer data.
 
-| Storefront | Product detail |
+### Storefront
+
+| Home | Catalogue (ratings, saved items, stock badges) |
 |---|---|
-| ![Home page](screenshots/01-home.png) | ![Product detail](screenshots/03-product-detail.png) |
-| **Catalogue** | **Cart** (prices refreshed from the server, free-delivery threshold) |
-| ![Catalogue with filters](screenshots/02-catalogue.png) | ![Cart](screenshots/04-cart.png) |
-| **Custom print upload** | **Admin dashboard** |
-| ![Custom print upload](screenshots/05-custom-print-upload.png) | ![Admin dashboard](screenshots/06-admin-dashboard.png) |
-| **Admin products** | **Admin orders** (only valid next statuses offered) |
-| ![Admin product list](screenshots/07-admin-products.png) | ![Admin order list](screenshots/08-admin-orders.png) |
-| **Admin categories** | **My Orders** (orders and custom print requests) |
-| ![Admin categories](screenshots/09-admin-categories.png) | ![My orders](screenshots/10-my-orders.png) |
-| **Account settings** | |
-| ![Account settings](screenshots/11-account.png) | |
+| ![Home page](screenshots/01-home.png) | ![Catalogue with filters](screenshots/02-catalogue.png) |
+| **Product page** (photo gallery, rating, save for later) | **Reviews** (verified buyers only) |
+| ![Product detail](screenshots/03-product-detail.png) | ![Product reviews](screenshots/04-product-reviews.png) |
+| **Cart** (prices refreshed from the server, free-delivery threshold) | **Checkout** with a discount code |
+| ![Cart](screenshots/05-cart.png) | ![Checkout with a discount code applied](screenshots/06-checkout-discount.png) |
+| **Order tracking** (a lost parcel reported, sent again and rated) | **Saved for later** |
+| ![Order tracking and history](screenshots/07-order-tracking.png) | ![Saved items](screenshots/08-saved.png) |
+| **My Orders** (orders and custom print requests) | **Custom print upload** |
+| ![My orders](screenshots/09-my-orders.png) | ![Custom print upload](screenshots/10-custom-print.png) |
+| **Dark theme** | |
+| ![Product page in the dark theme](screenshots/11-dark-mode.png) | |
+
+### Studio (admin)
+
+| Dashboard (sales chart, best sellers, ratings) | Orders (filter, only valid next statuses offered) |
+|---|---|
+| ![Admin dashboard](screenshots/12-admin-dashboard.png) | ![Admin order list](screenshots/13-admin-orders.png) |
+| **Order detail** (full history with staff names, customer rating) | **Products** |
+| ![Admin order detail](screenshots/14-admin-order-detail.png) | ![Admin product list](screenshots/15-admin-products.png) |
+| **Product gallery editor** | **Discount codes** |
+| ![Gallery photo editor](screenshots/16-admin-gallery.png) | ![Discount codes](screenshots/17-admin-discounts.png) |
+| **Review moderation** | **Custom print requests** |
+| ![Review moderation](screenshots/18-admin-reviews.png) | ![Custom print requests](screenshots/19-admin-custom-prints.png) |
 
 ## Tech Stack
 
