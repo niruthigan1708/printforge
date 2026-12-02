@@ -50,16 +50,20 @@ class PasswordResetTest {
       .contentType("application/json").content(json.writeValueAsString(Map.of("email", email, "password", password))));
   }
 
+  /** The token from the first link emailed to this address. */
+  private String emailedToken(String email) { return emailedToken(email, 1); }
+
   /**
-   * The token from the most recent link emailed to this address. Emails go out in the background
-   * after the request commits, so this waits (briefly) for the send.
+   * The token from the {@code nth} link emailed to this address. Emails go out in the background
+   * after the request commits, so this waits (briefly) until that many have been sent; taking
+   * "the latest" without waiting could pick up an earlier link that has not been replaced yet.
    */
-  private String emailedToken(String email) {
+  private String emailedToken(String email, int nth) {
     ArgumentCaptor<PasswordResetEmail> sent = ArgumentCaptor.forClass(PasswordResetEmail.class);
-    verify(mailer, timeout(5000).atLeastOnce()).send(argThat((PasswordResetEmail e) -> e.email().equals(email)));
+    verify(mailer, timeout(5000).atLeast(nth)).send(argThat((PasswordResetEmail e) -> e.email().equals(email)));
     verify(mailer, atLeastOnce()).send(sent.capture());
     List<PasswordResetEmail> toThisAddress = sent.getAllValues().stream().filter(e -> e.email().equals(email)).toList();
-    String url = toThisAddress.get(toThisAddress.size() - 1).link();
+    String url = toThisAddress.get(nth - 1).link();
     assertTrue(url.startsWith("http://localhost:3000/reset-password?token="), url);
     return url.substring(url.indexOf("token=") + 6);
   }
@@ -89,7 +93,7 @@ class PasswordResetTest {
     forgot("reset-twice@example.com", "10.3.0.3").andExpect(status().isAccepted());
     String first = emailedToken("reset-twice@example.com");
     forgot("reset-twice@example.com", "10.3.0.3").andExpect(status().isAccepted());
-    String second = emailedToken("reset-twice@example.com");
+    String second = emailedToken("reset-twice@example.com", 2);
 
     reset(first, "Some-New-Pass-1").andExpect(status().isBadRequest());
     reset(second, "Some-New-Pass-1").andExpect(status().isNoContent());
