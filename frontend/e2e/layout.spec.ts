@@ -26,3 +26,21 @@ test('admin pages fit a phone screen', async ({ page }) => {
   await login(page, ADMIN)
   await expectNoSidewaysScroll(page, ADMIN_PAGES)
 })
+
+/**
+ * Regression: sections used to set `padding: 70px 0 80px`-style shorthands, which wiped out the
+ * page shell's side padding, so between about 800 and 1350 px wide (most laptops) content touched
+ * the window edges. Every shell must keep its side padding.
+ */
+test('content keeps its side margins on a laptop screen', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage()
+  await login(page, CUSTOMER)
+  for (const path of ['/', '/products', '/products/1', '/cart', '/orders', '/account', '/custom-print', '/wishlist']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    const flush = await page.evaluate(() => Array.from(document.querySelectorAll('.shell'))
+      .filter(el => parseFloat(getComputedStyle(el).paddingLeft) < 16 || parseFloat(getComputedStyle(el).paddingRight) < 16)
+      .map(el => el.className))
+    expect(flush, `${path}: sections without side padding`).toEqual([])
+  }
+})

@@ -35,7 +35,7 @@ export default function RegisterPage() {
     <main>
       <Header />
 
-      <section className="shell" style={{ padding: '70px 0 100px', display: 'grid', placeItems: 'center' }}>
+      <section className="shell" style={{ paddingBlock: '70px 100px', display: 'grid', placeItems: 'center' }}>
         <div
           className="form-card"
           style={{

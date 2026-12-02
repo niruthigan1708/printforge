@@ -110,7 +110,7 @@ function CustomPrintForm() {
     <main>
       <Header />
 
-      <section className="shell page-intro" style={{ padding: '60px 0 40px' }}>
+      <section className="shell page-intro" style={{ paddingBlock: '60px 40px' }}>
         <div className="eyebrow">Custom 3D Printing Studio</div>
         <h1 className="page-title">
           Bring your 3D design<br />

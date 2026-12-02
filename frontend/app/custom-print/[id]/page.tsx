@@ -48,7 +48,7 @@ function CustomPrintDetail() {
     return (
       <main>
         <Header />
-        <section className="shell" style={{ padding: '80px 0' }}>
+        <section className="shell" style={{ paddingBlock: '80px' }}>
           <div className="empty">
             <div className="eyebrow" style={{ justifyContent: 'center' }}>Error</div>
             <h2>{error}</h2>
@@ -74,7 +74,7 @@ function CustomPrintDetail() {
     <main>
       <Header />
 
-      <section className="shell page-intro compact" style={{ padding: '50px 0 24px' }}>
+      <section className="shell page-intro compact" style={{ paddingBlock: '50px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
           <Link href="/orders" className="link-btn">
             <ArrowLeft size={14} /> Back to Dashboard

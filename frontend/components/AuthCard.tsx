@@ -6,7 +6,7 @@ export function AuthCard({ eyebrow, title, subtitle, children }: { eyebrow: stri
   return (
     <main>
       <Header />
-      <section className="shell" style={{ padding: '70px 0 100px', display: 'grid', placeItems: 'center' }}>
+      <section className="shell" style={{ paddingBlock: '70px 100px', display: 'grid', placeItems: 'center' }}>
         <div className="form-card" style={{ width: '100%', maxWidth: 480, padding: '40px 36px', boxShadow: 'var(--shadow-lg)' }}>
           <div style={{ textAlign: 'center', marginBottom: 28 }}>
             <div

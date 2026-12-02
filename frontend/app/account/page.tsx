@@ -71,7 +71,7 @@ function AccountSettings() {
   return (
     <main>
       <Header />
-      <section className="shell page-intro compact" style={{ padding: '50px 0 24px' }}>
+      <section className="shell page-intro compact" style={{ paddingBlock: '50px 24px' }}>
         <div className="eyebrow">Your Account</div>
         <h1 className="page-title">Account settings</h1>
       </section>

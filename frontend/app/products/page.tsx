@@ -68,7 +68,7 @@ function ProductsPageInner() {
     <main>
       <Header />
 
-      <section className="shell page-intro" style={{ padding: '60px 0 36px' }}>
+      <section className="shell page-intro" style={{ paddingBlock: '60px 36px' }}>
         <div className="eyebrow">Studio Catalog · {products.length} Objects</div>
         <h1 className="page-title">
           Functional objects with<br />

@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
     return (
       <main>
         <Header />
-        <section className="shell" style={{ padding: '80px 0' }}>
+        <section className="shell" style={{ paddingBlock: '80px' }}>
           <div className="empty">
             <div className="eyebrow" style={{ justifyContent: 'center' }}>Error</div>
             <h2>{error}</h2>
@@ -94,7 +94,7 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Product Main Section */}
-      <section className="shell" style={{ padding: '36px 0 80px' }}>
+      <section className="shell" style={{ paddingBlock: '36px 80px' }}>
         <div className="checkout-grid" style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: 60 }}>
           {/* Photos: the main one, extra ones as thumbnails, and a full-screen view. */}
           <ProductGallery product={product} outOfStock={outOfStock} />

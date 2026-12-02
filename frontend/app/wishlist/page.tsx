@@ -41,7 +41,7 @@ function SavedProducts() {
   return (
     <main>
       <Header />
-      <section className="shell page-intro compact" style={{ padding: '50px 0 30px' }}>
+      <section className="shell page-intro compact" style={{ paddingBlock: '50px 30px' }}>
         <div className="eyebrow">Saved for later{shown ? ` · ${shown.length} item${shown.length === 1 ? '' : 's'}` : ''}</div>
         <h1 className="page-title">
           Your<br />

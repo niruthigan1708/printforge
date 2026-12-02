@@ -235,7 +235,8 @@ button {
 .shell {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0 32px;
+  /* Sides only: sections set their own top and bottom padding (padding-block), never the sides. */
+  padding-inline: 32px;
   width: 100%;
 }
 
@@ -612,7 +613,7 @@ button {
   grid-template-columns: 1.15fr 0.85fr;
   align-items: center;
   gap: 48px;
-  padding: 70px 0 80px;
+  padding-block: 70px 80px;
 }
 
 .hero-copy {
@@ -769,7 +770,7 @@ button {
 
 /* Section styling */
 .section {
-  padding: 88px 0;
+  padding-block: 88px;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -1679,7 +1680,7 @@ tr:hover td {
 
 /* Footer */
 .footer {
-  padding: 40px 0;
+  padding-block: 40px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   justify-content: space-between;
@@ -1697,10 +1698,10 @@ tr:hover td {
 }
 
 @media (max-width: 800px) {
-  .shell { padding: 0 20px; }
+  .shell { padding-inline: 20px; }
   .nav-links { display: none; }
   .mobile-menu-btn { display: grid; }
-  .hero { grid-template-columns: 1fr; gap: 36px; padding: 40px 0 50px; }
+  .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 40px 50px; }
   .product-grid { grid-template-columns: repeat(2, 1fr); }
   .steps { grid-template-columns: 1fr; gap: 16px; }
   .cta-banner { flex-direction: column; text-align: center; padding: 40px 24px; }
@@ -2378,7 +2379,7 @@ html.theme-collapse::view-transition-new(root) {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   gap: 60px;
-  padding: 36px 0 80px;
+  padding-block: 36px 80px;
 }
 @media (max-width: 900px) {
   .skeleton-detail { grid-template-columns: 1fr; gap: 28px; }

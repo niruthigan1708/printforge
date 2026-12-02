@@ -59,7 +59,7 @@ function OrdersList() {
     <main>
       <Header />
 
-      <section className="shell page-intro compact" style={{ padding: '50px 0 30px' }}>
+      <section className="shell page-intro compact" style={{ paddingBlock: '50px 30px' }}>
         <div className="eyebrow">Customer Dashboard · Orders</div>
         <h1 className="page-title">
           Track what you&apos;ve<br />

@@ -112,7 +112,7 @@ export default function CheckoutPage() {
     return (
       <main>
         <Header />
-        <section className="shell" style={{ padding: '70px 0 100px' }}>
+        <section className="shell" style={{ paddingBlock: '70px 100px' }}>
           <div
             className="form-card"
             style={{
@@ -186,7 +186,7 @@ export default function CheckoutPage() {
     return (
       <main>
         <Header />
-        <section className="shell" style={{ padding: '80px 0' }}>
+        <section className="shell" style={{ paddingBlock: '80px' }}>
           <div className="empty">
             <h2>Your cart is empty.</h2>
             <p style={{ marginTop: 8 }}>Add objects to your cart before proceeding to checkout.</p>
@@ -203,7 +203,7 @@ export default function CheckoutPage() {
     <main>
       <Header />
 
-      <section className="shell page-intro compact" style={{ padding: '50px 0 30px' }}>
+      <section className="shell page-intro compact" style={{ paddingBlock: '50px 30px' }}>
         <div className="eyebrow">Checkout · Delivery & Payment</div>
         <h1 className="page-title">
           Finalize your<br />
