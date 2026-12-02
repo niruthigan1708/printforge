@@ -6,8 +6,6 @@ PrintForge is a full-stack e-commerce platform for a 3D-printing studio. Custome
 
 Built as a realistic, portfolio-quality MVP — clean layered architecture, real authentication and authorization, no unnecessary complexity (no microservices, no payment gateway, no automated STL analysis).
 
-![PrintForge in action: product photos printing in layer by layer, the product gallery, adding to the cart, placing an order, the studio dashboard and the dark theme](screenshots/demo.gif)
-
 ## Features
 
 **Customer**
@@ -18,7 +16,8 @@ Built as a realistic, portfolio-quality MVP — clean layered architecture, real
 - Review a product (1–5 stars and a comment) once you have received it; edit or delete your review later
 - Cart with quantity controls, persisted locally
 - Save products for later with a heart on product cards and pages; a Saved page lists them, and cart items can be moved there. The list is kept on the account, so it follows you between devices
-- Motion: pages fade in on navigation, added products fly into the cart icon, product cards tilt towards the mouse, the hero shape floats and turns, and the order tracker fills step by step (all off with reduced motion)
+- Motion: pages fade in on navigation and content fades up as it scrolls into view; product cards tilt towards the mouse; added products fly into the cart icon and the cart badge pops; star ratings light up and spark when picked; the order tracker fills step by step and a tick draws itself when an order is placed; dashboard figures count up; shimmering placeholders while pages load; and the theme switch spreads a soft glow (all off with reduced motion)
+- Confirmations shown on the page where the action was clicked (never browser pop-ups), e.g. moving an order to the next status, or cancelling and deleting things
 - Light and dark themes: follows the device setting, with a header toggle that is remembered (applied before the first paint, so pages never flash the wrong theme); switching to dark spreads a soft glow out of the moon button, and switching back gathers the dark back into the sun
 - Checkout with cash-on-delivery / demo payment, server-side stock validation, and discount codes
 - Order history with a visual status tracker (Placed → Confirmed → Printing → Ready → Shipped → Delivered), the tracking number, and a timeline of every change
@@ -75,7 +74,8 @@ Captured from a disposable local copy of the stack with generated demo data (dem
 **Backend:** Java 21, Spring Boot 4.1, Spring Web MVC, Spring Data JPA, Spring Security (JWT), Bean Validation, Flyway, Lombok, Maven
 **Database:** PostgreSQL
 **Frontend:** Next.js 16 (App Router), React 19, TypeScript, hand-rolled CSS design system (no UI framework)
-**Testing:** JUnit 5, Spring Boot Test, MockMvc, H2 (in-memory, test-only)
+**Testing:** JUnit 5, Spring Boot Test, MockMvc, H2 (in-memory, test-only), Playwright (end-to-end, in Google Chrome)
+**Tooling:** Docker Compose (with a Mailpit test inbox), GitHub Actions CI
 
 ## Architecture
 
@@ -234,7 +234,7 @@ The demo product photos live in `backend/src/main/resources/seed/product-images/
 
 **Lint and type-check the frontend:** `cd frontend && npm run lint && npm run typecheck`.
 
-**End-to-end tests:** `frontend/e2e` holds Playwright tests that drive real user journeys in Google Chrome (buying and cancelling an order, shipping and delivering one with a "not received" report and confirmation, sending a lost order again then rating it and reviewing and moderating its product, custom print upload → quote → acceptance, category management, registration, account settings, password reset, the cookie/CSP security guarantees, that every page fits a 360px phone screen, and the light/dark theme toggle). They **create accounts and orders and change passwords**, so run them only against a disposable stack: an empty database, the API started with `SEED_DEMO_DATA=true` and the frontend built and started. Then `cd frontend && E2E_DISPOSABLE=1 npm run e2e` (the suite refuses to run without that flag). Password reset links are read from a Mailpit inbox (found automatically on `localhost:8025`, or set `MAILPIT_URL`) when the API sends email, or from the API's log via `BACKEND_LOG=<path to the log>` when SMTP is not configured. `E2E_BASE_URL` / `E2E_API_URL` override the default `localhost:3000` / `localhost:8080/api`.
+**End-to-end tests:** `frontend/e2e` holds Playwright tests that drive real user journeys in Google Chrome (buying and cancelling an order, shipping and delivering one with a "not received" report and confirmation, sending a lost order again then rating it and reviewing and moderating its product, changing order statuses from the orders list, custom print upload → quote → acceptance, discount codes at checkout, saving products for later, product gallery photos, category management, registration, account settings, password reset, the cookie/CSP security guarantees, that every page fits a 360px phone screen and keeps its margins on a laptop screen, and the light/dark theme toggle; any browser pop-up fails a test). They **create accounts and orders and change passwords**, so run them only against a disposable stack: an empty database, the API started with `SEED_DEMO_DATA=true` and the frontend built and started. Then `cd frontend && E2E_DISPOSABLE=1 npm run e2e` (the suite refuses to run without that flag). Password reset links are read from a Mailpit inbox (found automatically on `localhost:8025`, or set `MAILPIT_URL`) when the API sends email, or from the API's log via `BACKEND_LOG=<path to the log>` when SMTP is not configured. `E2E_BASE_URL` / `E2E_API_URL` override the default `localhost:3000` / `localhost:8080/api`.
 
 **Continuous integration:** `.github/workflows/ci.yml` runs on every push to `main` and every pull request: the backend suite on H2 and again on PostgreSQL 18; frontend lint, type-check and production build; and the end-to-end suite against a full stack (PostgreSQL, the API, the frontend and a Mailpit SMTP server), uploading the Playwright report and logs if it fails.
 
@@ -294,8 +294,12 @@ PrintForge/
 │   └── src/test/java/    JUnit + MockMvc tests
 ├── frontend/
 │   ├── app/               Next.js App Router pages (customer + /admin)
-│   ├── components/        Header, ProductCard, StatusBadge, OrderTracker, OrderHistory, DeliveryPanel, OrderFeedback, ProductReviews, Stars, admin forms
-│   └── lib/                api client, auth/cart context, types, route guards
+│   ├── components/        Header, ProductCard, ProductGallery, ProductReviews, Stars, WishlistButton, OrderTracker,
+│   │                      OrderHistory, DeliveryPanel, OrderFeedback, InlineConfirm, Skeleton, admin forms and charts
+│   ├── lib/               api client, auth/cart/wishlist context, types, route guards, animation helpers
+│   └── e2e/               Playwright end-to-end tests
 ├── screenshots/
+├── docker-compose.yml     PostgreSQL + API + storefront + Mailpit
+├── .github/workflows/     CI: tests, build, end-to-end, Docker smoke test
 └── .env.example
 ```
